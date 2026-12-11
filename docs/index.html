@@ -1,123 +1,955 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8">
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Yuerta Long-Tail Scout</title>
+<title>Yuerta Long-Tail Scout — Solana long-tail research agent</title>
+<meta name="description" content="Autonomous agent that discovers long-tail Solana tokens with CoinGecko data, scores them explainably, then vetoes the dangerous ones on-chain. Read-only: no wallet, no trading, no custody.">
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}
-body{margin:0;font:15px/1.5 system-ui,sans-serif;background:#0b1020;color:#e8ecf8}
-main{max-width:1080px;margin:0 auto;padding:28px 18px 48px}
-h1{font-size:30px;margin:0 0 4px}.sub{color:#9aa7c7;margin:0 0 6px}
-.badge{display:inline-block;background:#16204a;border:1px solid #2b3a7a;border-radius:999px;padding:2px 10px;margin:2px 4px 2px 0;font-size:13px}
-.card{background:#121a33;border:1px solid #24305c;border-left:6px solid #f1c40f;border-radius:14px;padding:18px;margin:16px 0}
-.card.pass{border-left-color:#2ecc71}.card.veto{border-left-color:#e74c3c;opacity:.92}
-.card header{display:flex;justify-content:space-between;align-items:start;gap:12px}
-.card h2{margin:0;font-size:21px}.card h2 small{color:#9aa7c7;font-weight:400}
-.score{font-size:30px;font-weight:800}.score small{font-size:14px;color:#9aa7c7}
-.meta{color:#c6cfe8}.mint code{font-size:12px;word-break:break-all;color:#8fd3ff}
-.parts{margin:10px 0}.part{display:grid;grid-template-columns:86px 140px 52px 1fr;gap:10px;align-items:center;padding:3px 0}
-.part small{color:#9aa7c7}.bar{background:#0b1020;border-radius:6px;height:10px;overflow:hidden}
-.bar i{display:block;height:100%;background:linear-gradient(90deg,#14f195,#9945ff)}
-.checks{list-style:none;padding:0;margin:6px 0}.checks li{padding:2px 0;color:#c6cfe8}
-.checks .fail{color:#ff8a80}.checks .warn{color:#ffd54f}.checks .unknown{color:#9aa7c7}
-.penalty{color:#ff8a80}table{border-collapse:collapse;width:100%;margin:10px 0}
-td,th{border-bottom:1px solid #24305c;padding:6px 8px;text-align:left}
-footer{color:#9aa7c7;margin-top:28px;border-top:1px solid #24305c;padding-top:14px}
-.muted{color:#9aa7c7}.error{background:#3a1220;border:1px solid #e74c3c;border-radius:12px;padding:16px}
-@media(max-width:640px){.part{grid-template-columns:76px 90px 48px 1fr}}
-</style></head><body><main>
-<h1>🦎 Yuerta Long-Tail Scout</h1>
-<p class="sub">Autonomous agent that discovers long-tail Solana tokens with CoinGecko data — then tries to veto them on-chain before you ever see them.</p>
-<p><span class="badge">run 2026-12-11T03:05:24.390Z</span><span class="badge">CoinGecko: keyless</span>
-<span class="badge">176 candidates → 8 shortlisted</span>
-<span class="badge">read-only · no wallet · no trading · no custody</span></p>
-<article class="card watch">
-      <header><h2>👀 #1 ETCHY <small>ETCHY / SOL</small></h2>
-      <div class="score">8.58<small>/10</small></div></header>
-      <p class="meta">price <b>$0.00611</b> · mcap <b>$5.38M</b> · vol24h <b>$977.0K</b>
-      · 24h <b>+54.1%</b> · 7d <b>n/a</b> · via trending-pool</p>
-      <span class="muted">no sparkline</span>
-      <p class="mint">mint <code>GM8EysYT8NRSsoULdeYShbRsUdhoUoiB9EN4eW3YETCH</code></p>
-      <div class="parts"><div class="part"><span>momentum</span><div class="bar"><i style="width:90%"></i></div><b>2.25/2.5</b><small>24h +54.1%</small></div><div class="part"><span>liquidity</span><div class="bar"><i style="width:88.4%"></i></div><b>2.21/2.5</b><small>24h volume $977.0K = 18.1% of mcap, pool reserve $221.2K</small></div><div class="part"><span>size</span><div class="bar"><i style="width:98.66666666666667%"></i></div><b>1.48/1.5</b><small>market cap $5.38M, unranked (true long tail)</small></div><div class="part"><span>demand</span><div class="bar"><i style="width:89.33333333333334%"></i></div><b>1.34/1.5</b><small>1577 buyers vs 1516 sellers (24h); on CoinGecko trending</small></div><div class="part"><span>age</span><div class="bar"><i style="width:80%"></i></div><b>0.8/1</b><small>pool age 20.3d</small></div><div class="part"><span>data</span><div class="bar"><i style="width:50%"></i></div><b>0.5/1</b><small>Solana mint known</small></div></div>
+:root{
+  color-scheme:dark;
+  --bg:#070b14; --panel:#0d1424; --panel2:#101a30; --line:rgba(148,163,184,.16);
+  --txt:#eef2fb; --mut:#94a3c4; --mut2:#64748f;
+  --mint:#14f195; --violet:#9945ff; --cyan:#38bdf8;
+  --green:#34d399; --amber:#fbbf24; --red:#f87171;
+  --radius:18px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--txt);background:var(--bg);
+  font:16px/1.6 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(900px 480px at 15% -10%,rgba(20,241,149,.13),transparent 60%),
+    radial-gradient(900px 520px at 90% -10%,rgba(153,69,255,.16),transparent 60%),
+    linear-gradient(rgba(148,163,184,.045) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(148,163,184,.045) 1px,transparent 1px);
+  background-size:auto,auto,56px 56px,56px 56px}
+a{color:var(--cyan);text-decoration:none}a:hover{text-decoration:underline}
+.num{font-variant-numeric:tabular-nums;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.muted{color:var(--mut2)} .up{color:var(--green)} .down{color:var(--red)}
+.wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 22px 72px}
+
+/* ── top bar ─────────────────────────────── */
+.topbar{position:sticky;top:0;z-index:10;backdrop-filter:blur(14px);
+  background:rgba(7,11,20,.78);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1180px;margin:0 auto;padding:14px 22px;display:flex;align-items:center;gap:16px}
+.brand{display:flex;align-items:center;gap:12px;color:var(--txt)}
+.brand:hover{text-decoration:none}
+.logo{width:42px;height:42px;border-radius:12px;flex:none;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--mint),var(--violet));
+  box-shadow:0 6px 22px rgba(20,241,149,.28)}
+.brand b{font-size:17px;letter-spacing:-.01em;display:block;line-height:1.2}
+.brand small{color:var(--mut);font-size:12.5px;display:block}
+nav{margin-left:auto;display:flex;align-items:center;gap:26px;font-size:14.5px}
+nav a{color:var(--mut);font-weight:550}nav a:hover{color:var(--txt);text-decoration:none}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:11px;
+  border:1px solid var(--line);background:var(--panel2);color:var(--txt)!important;font-weight:600}
+.btn:hover{border-color:rgba(20,241,149,.5);text-decoration:none}
+@media(max-width:760px){nav a:not(.btn){display:none}}
+
+/* ── hero ────────────────────────────────── */
+.hero{padding:64px 0 8px;max-width:820px}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;font-size:12.5px;font-weight:700;
+  letter-spacing:.14em;color:var(--mint);text-transform:uppercase}
+.eyebrow::before{content:"";width:26px;height:2px;background:linear-gradient(90deg,var(--mint),var(--violet));border-radius:2px}
+h1{font-size:clamp(38px,6vw,60px);line-height:1.05;letter-spacing:-.025em;margin:18px 0 16px;font-weight:800}
+h1 .grad{background:linear-gradient(92deg,var(--mint),var(--cyan) 55%,var(--violet));
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{font-size:18.5px;color:var(--mut);margin:0;max-width:700px}
+.lede b{color:var(--txt);font-weight:650}
+
+/* ── stat cards ──────────────────────────── */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:38px 0 14px}
+.stat{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
+  border-radius:var(--radius);padding:20px 22px}
+.stat small{display:block;color:var(--mut);font-size:12.5px;font-weight:650;letter-spacing:.09em;text-transform:uppercase}
+.stat b{display:block;font-size:32px;letter-spacing:-.02em;margin:6px 0 2px;font-weight:800}
+.stat span{color:var(--mut);font-size:13.5px}
+@media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}}
+.snapshot{display:flex;flex-wrap:wrap;gap:8px 22px;color:var(--mut);font-size:13.5px;margin:6px 2px 0}
+.snapshot b{color:var(--txt);font-weight:600}
+
+/* ── trust strip ─────────────────────────── */
+.trust{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 0}
+.trust span{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;
+  border:1px solid var(--line);background:rgba(13,20,36,.7);font-size:13.5px;font-weight:600;color:#cbd5f5}
+.trust i{color:var(--mint);font-style:normal;font-weight:800}
+
+/* ── sections ────────────────────────────── */
+section{margin-top:64px}
+.sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:20px;flex-wrap:wrap}
+.sec-head h2{font-size:27px;letter-spacing:-.02em;margin:0;font-weight:780}
+.sec-head p{color:var(--mut);margin:0;font-size:15px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:24px;position:relative;overflow:hidden}
+.step::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--accent,var(--mint))}
+.step .n{font-size:13px;font-weight:800;letter-spacing:.12em;color:var(--accent,var(--mint))}
+.step h3{margin:10px 0 8px;font-size:19px;letter-spacing:-.01em}
+.step p{margin:0;color:var(--mut);font-size:14.5px}
+@media(max-width:900px){.steps{grid-template-columns:1fr}}
+
+/* ── table ───────────────────────────────── */
+.table-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:760px}
+th{text-align:left;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut2);
+  padding:16px 18px 12px;border-bottom:1px solid var(--line);font-weight:700}
+td{padding:14px 18px;border-bottom:1px solid rgba(148,163,184,.09);font-size:15px;vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr{transition:background .15s}tbody tr:hover{background:rgba(56,189,248,.045)}
+.rank{color:var(--mut2);font-weight:700}
+.tok{display:flex;align-items:center;gap:12px}
+.tok small{display:block;color:var(--mut2);font-size:12.5px}
+.avatar{width:36px;height:36px;border-radius:50%;flex:none;display:grid;place-items:center;
+  font-weight:800;font-size:15px;color:#0b1020;
+  background:linear-gradient(135deg,hsl(var(--h) 85% 72%),hsl(calc(var(--h) + 70) 85% 62%))}
+.avatar.lg{width:48px;height:48px;font-size:19px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;
+  font-size:12px;font-weight:800;letter-spacing:.08em;border:1px solid}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.pill.pass{color:var(--green);border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.1)}
+.pill.watch{color:var(--amber);border-color:rgba(251,191,36,.45);background:rgba(251,191,36,.1)}
+.pill.veto{color:var(--red);border-color:rgba(248,113,113,.5);background:rgba(248,113,113,.1)}
+
+/* ── candidate cards ─────────────────────── */
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:980px){.cards{grid-template-columns:1fr}}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
+  border-radius:20px;padding:24px;position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;inset:0 0 auto;height:3px}
+.card.pass::before{background:var(--green)} .card.watch::before{background:var(--amber)} .card.veto::before{background:var(--red)}
+.card header{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.card h3{margin:0;font-size:21px;letter-spacing:-.01em}
+.card h3 .rank{font-size:15px}
+.tok.big small{color:var(--mut);font-size:13px}
+.card-head-right{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.ring{position:relative;width:76px;height:76px;flex:none}
+.ring-num{position:absolute;inset:0;display:grid;place-content:center;text-align:center;
+  font-size:21px;font-weight:800;letter-spacing:-.02em;line-height:1}
+.ring-num small{font-size:11px;color:var(--mut2);font-weight:600}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:20px 0 4px;
+  background:rgba(7,11,20,.45);border:1px solid rgba(148,163,184,.1);border-radius:14px;padding:14px 16px}
+.metrics small{display:block;color:var(--mut2);font-size:11.5px;font-weight:650;letter-spacing:.07em;text-transform:uppercase}
+.metrics b{font-size:16.5px}
+.spark{margin:12px 0 0}.spark svg{width:100%;height:56px}
+.card h4{margin:22px 0 10px;font-size:13px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
+.card h4 span{text-transform:none;letter-spacing:0;color:var(--mut2);font-weight:500;margin-left:6px}
+.part{display:grid;grid-template-columns:82px 1fr 68px;gap:6px 12px;align-items:center;padding:5px 0}
+.part>b{font-size:14.5px;text-align:right}
+.part-label{font-weight:620;font-size:14px;text-transform:capitalize}
+.part small{grid-column:2/4;color:var(--mut2);font-size:12.5px;margin-top:-4px}
+.bar{background:rgba(148,163,184,.14);border-radius:999px;height:8px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--mint),var(--cyan) 60%,var(--violet))}
+.penalty{color:#fca5a5;font-size:13.5px;margin:8px 0 0}
+.checks{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.check{display:flex;gap:11px;align-items:flex-start;background:rgba(7,11,20,.4);
+  border:1px solid rgba(148,163,184,.1);border-radius:12px;padding:10px 13px;font-size:14px}
+.check small{display:block;color:var(--mut);font-size:13px}
+.check-icon{width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center;
+  font-size:12px;font-weight:800;margin-top:1px}
+.check.pass .check-icon{background:rgba(52,211,153,.16);color:var(--green)}
+.check.warn .check-icon{background:rgba(251,191,36,.16);color:var(--amber)}
+.check.fail .check-icon{background:rgba(248,113,113,.16);color:var(--red)}
+.check.unknown .check-icon{background:rgba(148,163,184,.16);color:var(--mut)}
+.mint{color:var(--mut2);font-size:13px;margin:16px 0 0}
+.mint code{color:var(--cyan);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+
+/* ── methodology ─────────────────────────── */
+.rules{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+@media(max-width:900px){.rules{grid-template-columns:1fr}}
+.rule{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px}
+.rule h3{margin:0 0 8px;font-size:17px}
+.rule p{margin:0;color:var(--mut);font-size:14.5px}
+.rule .tag{font-size:12px;font-weight:800;letter-spacing:.1em}
+.error{background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.45);
+  border-radius:var(--radius);padding:22px 24px;margin-top:38px}
+
+/* ── footer ──────────────────────────────── */
+footer{margin-top:72px;border-top:1px solid var(--line);padding-top:28px;color:var(--mut);font-size:14px}
+.foot-grid{display:flex;flex-wrap:wrap;gap:18px 48px;justify-content:space-between}
+footer b{color:var(--txt)}
+</style></head>
+<body>
+<header class="topbar"><div class="topbar-in">
+  <a class="brand" href="#top" aria-label="Yuerta Long-Tail Scout home">
+    <span class="logo" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#07130c" stroke-width="2.4" stroke-linecap="round">
+        <circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/><path d="M8.2 11h5.6M11 8.2v5.6"/>
+      </svg>
+    </span>
+    <span><b>Yuerta Long-Tail Scout</b><small>Autonomous research agent · Solana</small></span>
+  </a>
+  <nav>
+    <a href="#shortlist">Shortlist</a>
+    <a href="#candidates">Candidates</a>
+    <a href="#methodology">Methodology</a>
+    <a class="btn" href="https://github.com/wahyunp26-source/yuerta-long-tail-scout">GitHub ↗</a>
+  </nav>
+</div></header>
+
+<div class="wrap" id="top">
+  <div class="hero">
+    <span class="eyebrow">CoinGecko discovery · Solana on-chain veto</span>
+    <h1>Discover the long tail.<br><span class="grad">Veto the rugs.</span></h1>
+    <p class="lede">An autonomous agent that scans long-tail Solana tokens with <b>CoinGecko data</b>,
+    scores every candidate out of 10 with named reasons, then checks the shortlist <b>on Solana itself</b> —
+    and vetoes anything whose issuer can still freeze, inflate, or dump on holders.</p>
+  </div>
+
+  
+  <div class="stats">
+    <div class="stat"><small>Candidates scanned</small><b class="num">176</b><span>long-tail universe, one run</span></div>
+    <div class="stat"><small>Shortlisted</small><b class="num">8</b><span>after scoring + on-chain checks</span></div>
+    <div class="stat"><small>Score range</small><b class="num">6.69 – 8.58</b><span>explainable score, out of 10</span></div>
+    <div class="stat"><small>Verdicts</small><b class="num">0 · 8 · 0</b><span>pass · watch · veto</span></div>
+  </div>
+  <p class="snapshot">
+    <span>Snapshot <b>2026-12-11 03:05 UTC</b></span>
+    <span>CoinGecko mode <b>keyless</b></span>
+    <span>API calls <b class="num">1</b> (5 cached)</span>
+    <span>Solana RPC calls <b class="num">24</b></span>
+  </p>
+  <div class="trust">
+    <span><i>✓</i> Read-only agent</span>
+    <span><i>✓</i> No wallet</span>
+    <span><i>✓</i> No trading</span>
+    <span><i>✓</i> No custody</span>
+    <span><i>✓</i> Every decision audit-logged</span>
+  </div>
+
+  <section aria-label="How it works">
+    <div class="sec-head"><h2>How it works</h2><p>One loop, three gates. A human makes the final call.</p></div>
+    <div class="steps">
+      <div class="step" style="--accent:var(--mint)"><span class="n">01 · DISCOVER</span>
+        <h3>CoinGecko finds the tail</h3>
+        <p>Solana-ecosystem markets, on-chain trending and new DEX pools build a long-tail universe most screeners never surface.</p></div>
+      <div class="step" style="--accent:var(--cyan)"><span class="n">02 · SCORE /10</span>
+        <h3>Every point is explained</h3>
+        <p>Momentum, liquidity, size, demand breadth, age and data quality — each point names the exact figure behind it.</p></div>
+      <div class="step" style="--accent:var(--red)"><span class="n">03 · VETO</span>
+        <h3>Solana is the safety oracle</h3>
+        <p>Freeze authority, mint authority, supply cross-check and holder concentration, read directly from mainnet. Dangerous means out — whatever the score.</p></div>
+    </div>
+  </section>
+
+  <section id="shortlist" aria-label="Shortlist">
+    <div class="sec-head"><h2>Shortlist</h2><p>8 survivors from 176 candidates, ranked by score.</p></div>
+    <div class="table-card"><table>
+      <thead><tr><th>#</th><th>Token</th><th>Price</th><th>Market cap</th><th>Volume 24h</th><th>24h</th><th>Score</th><th>Verdict</th></tr></thead>
+      <tbody><tr>
+      <td class="rank">1</td>
+      <td><div class="tok"><span class="avatar" style="--h:261">E</span>
+        <span><b>ETCHY</b><small>ETCHY / SOL</small></span></div></td>
+      <td class="num">$0.00611</td>
+      <td class="num">$5.38M</td>
+      <td class="num">$977.0K</td>
+      <td class="num"><span class="up">+54.1%</span></td>
+      <td class="num"><b>8.58</b><span class="muted">/10</span></td>
+      <td><span class="pill watch">WATCH</span></td>
+    </tr><tr>
+      <td class="rank">2</td>
+      <td><div class="tok"><span class="avatar" style="--h:22">P</span>
+        <span><b>PUNCH</b><small>Punch / SOL</small></span></div></td>
+      <td class="num">$0.000415</td>
+      <td class="num">$415.1K</td>
+      <td class="num">$335.5K</td>
+      <td class="num"><span class="up">+45.3%</span></td>
+      <td class="num"><b>8.26</b><span class="muted">/10</span></td>
+      <td><span class="pill watch">WATCH</span></td>
+    </tr><tr>
+      <td class="rank">3</td>
+      <td><div class="tok"><span class="avatar" style="--h:10">P</span>
+        <span><b>PINO</b><small>PINO / SOL</small></span></div></td>
+      <td class="num">$0.00179</td>
+      <td class="num">$1.67M</td>
+      <td class="num">$402.2K</td>
+      <td class="num"><span class="up">+15.3%</span></td>
+      <td class="num"><b>7.93</b><span class="muted">/10</span></td>
+      <td><span class="pill watch">WATCH</span></td>
+    </tr><tr>
+      <td class="rank">4</td>
+      <td><div class="tok"><span class="avatar" style="--h:340">T</span>
+        <span><b>TWO</b><small>TWO / SOL</small></span></div></td>
+      <td class="num">$0.00170</td>
+      <td class="num">$1.66M</td>
+      <td class="num">$3.26M</td>
+      <td class="num"><span class="up">+209.2%</span></td>
+      <td class="num"><b>7.62</b><span class="muted">/10</span></td>
+      <td><span class="pill watch">WATCH</span></td>
+    </tr><tr>
+      <td class="rank">5</td>
+      <td><div class="tok"><span class="avatar" style="--h:18">P</span>
+        <span><b>POPPY</b><small>Poppy / SOL</small></span></div></td>
+      <td class="num">$0.000397</td>
+      <td class="num">$386.4K</td>
+      <td class="num">$910.9K</td>
+      <td class="num"><span class="up">+159.5%</span></td>
+      <td class="num"><b>7.31</b><span class="muted">/10</span></td>
+      <td><span class="pill watch">WATCH</span></td>
+    </tr><tr>
+      <td class="rank">6</td>
+      <td><div class="tok"><span class="avatar" style="--h:160">F</span>
+        <span><b>FIGHT</b><small>FIGHT</small></span></div></td>
+      <td class="num">$0.0314</td>
+      <td class="num">$64.32M</td>
+      <td class="num">$27.71M</td>
+      <td class="num"><span class="up">+12.7%</span></td>
+      <td class="num"><b>7.15</b><span class="muted">/10</span></td>
+      <td><span class="pill watch">WATCH</span></td>
+    </tr><tr>
+      <td class="rank">7</td>
+      <td><div class="tok"><span class="avatar" style="--h:158">T</span>
+        <span><b>TRIPLET</b><small>TripleT / SOL</small></span></div></td>
+      <td class="num">$0.00205</td>
+      <td class="num">$2.05M</td>
+      <td class="num">$285.9K</td>
+      <td class="num"><span class="down">-21.7%</span></td>
+      <td class="num"><b>6.79</b><span class="muted">/10</span></td>
+      <td><span class="pill watch">WATCH</span></td>
+    </tr><tr>
+      <td class="rank">8</td>
+      <td><div class="tok"><span class="avatar" style="--h:319">C</span>
+        <span><b>CLAUDIA</b><small>CLAUDIA / SOL</small></span></div></td>
+      <td class="num">$0.0119</td>
+      <td class="num">$11.29M</td>
+      <td class="num">$783.9K</td>
+      <td class="num"><span class="down">-10.1%</span></td>
+      <td class="num"><b>6.69</b><span class="muted">/10</span></td>
+      <td><span class="pill watch">WATCH</span></td>
+    </tr></tbody>
+    </table></div>
+  </section>
+
+  <section id="candidates" aria-label="Candidate detail">
+    <div class="sec-head"><h2>Candidate evidence</h2><p>Score breakdown and on-chain checks, per token.</p></div>
+    <div class="cards"><article class="card watch" id="candidate-1">
+      <header>
+        <div class="tok big">
+          <span class="avatar lg" style="--h:261">E</span>
+          <span>
+            <h3><span class="rank">#1</span> ETCHY</h3>
+            <small>ETCHY / SOL · via trending-pool</small>
+          </span>
+        </div>
+        <div class="card-head-right">
+          <span class="pill watch">WATCH</span>
+          <div class="ring" role="img" aria-label="Score 8.58 out of 10">
+    <svg width="76" height="76" viewBox="0 0 76 76">
+      <circle cx="38" cy="38" r="30" fill="none" stroke="rgba(148,163,184,.18)" stroke-width="7"/>
+      <circle cx="38" cy="38" r="30" fill="none" stroke="#fbbf24" stroke-width="7" stroke-linecap="round"
+        stroke-dasharray="161.7 188.5" transform="rotate(-90 38 38)"/>
+    </svg>
+    <div class="ring-num">8.58<small>/10</small></div>
+  </div>
+        </div>
+      </header>
+      <div class="metrics">
+        <div><small>Price</small><b class="num">$0.00611</b></div>
+        <div><small>Market cap</small><b class="num">$5.38M</b></div>
+        <div><small>Volume 24h</small><b class="num">$977.0K</b></div>
+        <div><small>Change 24h</small><b class="num up">+54.1%</b></div>
+      </div>
       
-      <h3>Solana on-chain verification → WATCH</h3><ul class="checks"><li class="pass">✓ <b>mint account</b> — SPL mint confirmed on-chain (Tokenkeg program, 6 decimals)</li><li class="pass">✓ <b>freeze authority</b> — renounced — nobody can freeze holder funds</li><li class="pass">✓ <b>mint authority</b> — renounced — supply is fixed</li><li class="pass">✓ <b>supply cross-check</b> — on-chain supply 879.84M (no CoinGecko circulating figure to compare)</li><li class="unknown">? <b>holder concentration</b> — RPC limited (Solana RPC HTTP 429) — not assumed safe</li></ul>
-    </article>
-<article class="card watch">
-      <header><h2>👀 #2 PUNCH <small>Punch / SOL</small></h2>
-      <div class="score">8.26<small>/10</small></div></header>
-      <p class="meta">price <b>$0.000415</b> · mcap <b>$415.1K</b> · vol24h <b>$335.5K</b>
-      · 24h <b>+45.3%</b> · 7d <b>n/a</b> · via trending-pool</p>
-      <span class="muted">no sparkline</span>
-      <p class="mint">mint <code>NV2RYH954cTJ3ckFUpvfqaQXU4ARqqDH3562nFSpump</code></p>
-      <div class="parts"><div class="part"><span>momentum</span><div class="bar"><i style="width:90%"></i></div><b>2.25/2.5</b><small>24h +45.3%</small></div><div class="part"><span>liquidity</span><div class="bar"><i style="width:92%"></i></div><b>2.3/2.5</b><small>24h volume $335.5K = 80.8% of mcap, pool reserve $131.1K</small></div><div class="part"><span>size</span><div class="bar"><i style="width:60%"></i></div><b>0.9/1.5</b><small>market cap $415.1K, unranked (true long tail)</small></div><div class="part"><span>demand</span><div class="bar"><i style="width:87.33333333333334%"></i></div><b>1.31/1.5</b><small>1015 buyers vs 1002 sellers (24h); on CoinGecko trending</small></div><div class="part"><span>age</span><div class="bar"><i style="width:100%"></i></div><b>1/1</b><small>pool age 308.8d</small></div><div class="part"><span>data</span><div class="bar"><i style="width:50%"></i></div><b>0.5/1</b><small>Solana mint known</small></div></div>
+      <h4>Score breakdown <span>every point names its figure</span></h4>
+      <div class="parts"><div class="part">
+        <span class="part-label">momentum</span>
+        <div class="bar"><i style="width:90%"></i></div>
+        <b class="num">2.25<span class="muted">/2.5</span></b>
+        <small>24h +54.1%</small>
+      </div><div class="part">
+        <span class="part-label">liquidity</span>
+        <div class="bar"><i style="width:88.4%"></i></div>
+        <b class="num">2.21<span class="muted">/2.5</span></b>
+        <small>24h volume $977.0K = 18.1% of mcap, pool reserve $221.2K</small>
+      </div><div class="part">
+        <span class="part-label">size</span>
+        <div class="bar"><i style="width:98.66666666666667%"></i></div>
+        <b class="num">1.48<span class="muted">/1.5</span></b>
+        <small>market cap $5.38M, unranked (true long tail)</small>
+      </div><div class="part">
+        <span class="part-label">demand</span>
+        <div class="bar"><i style="width:89.33333333333334%"></i></div>
+        <b class="num">1.34<span class="muted">/1.5</span></b>
+        <small>1577 buyers vs 1516 sellers (24h); on CoinGecko trending</small>
+      </div><div class="part">
+        <span class="part-label">age</span>
+        <div class="bar"><i style="width:80%"></i></div>
+        <b class="num">0.8<span class="muted">/1</span></b>
+        <small>pool age 20.3d</small>
+      </div><div class="part">
+        <span class="part-label">data</span>
+        <div class="bar"><i style="width:50%"></i></div>
+        <b class="num">0.5<span class="muted">/1</span></b>
+        <small>Solana mint known</small>
+      </div></div>
       
-      <h3>Solana on-chain verification → WATCH</h3><ul class="checks"><li class="pass">✓ <b>mint account</b> — SPL mint confirmed on-chain (Token-2022 program, 6 decimals)</li><li class="pass">✓ <b>freeze authority</b> — renounced — nobody can freeze holder funds</li><li class="pass">✓ <b>mint authority</b> — renounced — supply is fixed</li><li class="pass">✓ <b>supply cross-check</b> — on-chain supply 999.70M (no CoinGecko circulating figure to compare)</li><li class="unknown">? <b>holder concentration</b> — RPC limited (Solana RPC HTTP 429) — not assumed safe</li></ul>
+      <h4>Solana on-chain verification <span>Kept, with open questions flagged</span></h4>
+      <ul class="checks"><li class="check pass"><span class="check-icon">✓</span>
+         <span><b>mint account</b><small>SPL mint confirmed on-chain (Tokenkeg program, 6 decimals)</small></span></li><li class="check pass"><span class="check-icon">✓</span>
+         <span><b>freeze authority</b><small>renounced — nobody can freeze holder funds</small></span></li><li class="check pass"><span class="check-icon">✓</span>
+         <span><b>mint authority</b><small>renounced — supply is fixed</small></span></li><li class="check pass"><span class="check-icon">✓</span>
+         <span><b>supply cross-check</b><small>on-chain supply 879.84M (no CoinGecko circulating figure to compare)</small></span></li><li class="check unknown"><span class="check-icon">?</span>
+         <span><b>holder concentration</b><small>RPC limited (Solana RPC HTTP 429) — not assumed safe</small></span></li></ul>
+      <p class="mint">Mint <code title="GM8EysYT8NRSsoULdeYShbRsUdhoUoiB9EN4eW3YETCH">GM8Eys…3YETCH</code></p>
     </article>
-<article class="card watch">
-      <header><h2>👀 #3 PINO <small>PINO / SOL</small></h2>
-      <div class="score">7.93<small>/10</small></div></header>
-      <p class="meta">price <b>$0.00179</b> · mcap <b>$1.67M</b> · vol24h <b>$402.2K</b>
-      · 24h <b>+15.3%</b> · 7d <b>n/a</b> · via trending-pool</p>
-      <span class="muted">no sparkline</span>
-      <p class="mint">mint <code>6d9fD5SxvN4DAG4SHQD8pebm8TM6XeSbYezPDjdapump</code></p>
-      <div class="parts"><div class="part"><span>momentum</span><div class="bar"><i style="width:65.19999999999999%"></i></div><b>1.63/2.5</b><small>24h +15.3%</small></div><div class="part"><span>liquidity</span><div class="bar"><i style="width:89.2%"></i></div><b>2.23/2.5</b><small>24h volume $402.2K = 24.1% of mcap, pool reserve $100.0K</small></div><div class="part"><span>size</span><div class="bar"><i style="width:82.66666666666667%"></i></div><b>1.24/1.5</b><small>market cap $1.67M, unranked (true long tail)</small></div><div class="part"><span>demand</span><div class="bar"><i style="width:88.66666666666667%"></i></div><b>1.33/1.5</b><small>1224 buyers vs 1181 sellers (24h); on CoinGecko trending</small></div><div class="part"><span>age</span><div class="bar"><i style="width:100%"></i></div><b>1/1</b><small>pool age 72.3d</small></div><div class="part"><span>data</span><div class="bar"><i style="width:50%"></i></div><b>0.5/1</b><small>Solana mint known</small></div></div>
+<article class="card watch" id="candidate-2">
+      <header>
+        <div class="tok big">
+          <span class="avatar lg" style="--h:22">P</span>
+          <span>
+            <h3><span class="rank">#2</span> PUNCH</h3>
+            <small>Punch / SOL · via trending-pool</small>
+          </span>
+        </div>
+        <div class="card-head-right">
+          <span class="pill watch">WATCH</span>
+          <div class="ring" role="img" aria-label="Score 8.26 out of 10">
+    <svg width="76" height="76" viewBox="0 0 76 76">
+      <circle cx="38" cy="38" r="30" fill="none" stroke="rgba(148,163,184,.18)" stroke-width="7"/>
+      <circle cx="38" cy="38" r="30" fill="none" stroke="#fbbf24" stroke-width="7" stroke-linecap="round"
+        stroke-dasharray="155.7 188.5" transform="rotate(-90 38 38)"/>
+    </svg>
+    <div class="ring-num">8.26<small>/10</small></div>
+  </div>
+        </div>
+      </header>
+      <div class="metrics">
+        <div><small>Price</small><b class="num">$0.000415</b></div>
+        <div><small>Market cap</small><b class="num">$415.1K</b></div>
+        <div><small>Volume 24h</small><b class="num">$335.5K</b></div>
+        <div><small>Change 24h</small><b class="num up">+45.3%</b></div>
+      </div>
       
-      <h3>Solana on-chain verification → WATCH</h3><ul class="checks"><li class="pass">✓ <b>mint account</b> — SPL mint confirmed on-chain (Token-2022 program, 6 decimals)</li><li class="pass">✓ <b>freeze authority</b> — renounced — nobody can freeze holder funds</li><li class="pass">✓ <b>mint authority</b> — renounced — supply is fixed</li><li class="pass">✓ <b>supply cross-check</b> — on-chain supply 924.01M (no CoinGecko circulating figure to compare)</li><li class="unknown">? <b>holder concentration</b> — RPC limited (Solana RPC HTTP 429) — not assumed safe</li></ul>
-    </article>
-<article class="card watch">
-      <header><h2>👀 #4 TWO <small>TWO / SOL</small></h2>
-      <div class="score">7.62<small>/10</small></div></header>
-      <p class="meta">price <b>$0.00170</b> · mcap <b>$1.66M</b> · vol24h <b>$3.26M</b>
-      · 24h <b>+209.2%</b> · 7d <b>n/a</b> · via trending-pool</p>
-      <span class="muted">no sparkline</span>
-      <p class="mint">mint <code>7jHGjfwer6d7eMjvPuHJdxpRxsQk7TDZ7BxVyHEFpump</code></p>
-      <div class="parts"><div class="part"><span>momentum</span><div class="bar"><i style="width:69.19999999999999%"></i></div><b>1.73/2.5</b><small>24h +209.2%</small></div><div class="part"><span>liquidity</span><div class="bar"><i style="width:90.39999999999999%"></i></div><b>2.26/2.5</b><small>24h volume $3.26M = 197.1% of mcap, pool reserve $103.1K</small></div><div class="part"><span>size</span><div class="bar"><i style="width:82.66666666666667%"></i></div><b>1.24/1.5</b><small>market cap $1.66M, unranked (true long tail)</small></div><div class="part"><span>demand</span><div class="bar"><i style="width:92.66666666666666%"></i></div><b>1.39/1.5</b><small>7002 buyers vs 6368 sellers (24h); on CoinGecko trending</small></div><div class="part"><span>age</span><div class="bar"><i style="width:50%"></i></div><b>0.5/1</b><small>pool age 1.6d</small></div><div class="part"><span>data</span><div class="bar"><i style="width:50%"></i></div><b>0.5/1</b><small>Solana mint known</small></div></div>
+      <h4>Score breakdown <span>every point names its figure</span></h4>
+      <div class="parts"><div class="part">
+        <span class="part-label">momentum</span>
+        <div class="bar"><i style="width:90%"></i></div>
+        <b class="num">2.25<span class="muted">/2.5</span></b>
+        <small>24h +45.3%</small>
+      </div><div class="part">
+        <span class="part-label">liquidity</span>
+        <div class="bar"><i style="width:92%"></i></div>
+        <b class="num">2.3<span class="muted">/2.5</span></b>
+        <small>24h volume $335.5K = 80.8% of mcap, pool reserve $131.1K</small>
+      </div><div class="part">
+        <span class="part-label">size</span>
+        <div class="bar"><i style="width:60%"></i></div>
+        <b class="num">0.9<span class="muted">/1.5</span></b>
+        <small>market cap $415.1K, unranked (true long tail)</small>
+      </div><div class="part">
+        <span class="part-label">demand</span>
+        <div class="bar"><i style="width:87.33333333333334%"></i></div>
+        <b class="num">1.31<span class="muted">/1.5</span></b>
+        <small>1015 buyers vs 1002 sellers (24h); on CoinGecko trending</small>
+      </div><div class="part">
+        <span class="part-label">age</span>
+        <div class="bar"><i style="width:100%"></i></div>
+        <b class="num">1<span class="muted">/1</span></b>
+        <small>pool age 308.8d</small>
+      </div><div class="part">
+        <span class="part-label">data</span>
+        <div class="bar"><i style="width:50%"></i></div>
+        <b class="num">0.5<span class="muted">/1</span></b>
+        <small>Solana mint known</small>
+      </div></div>
       
-      <h3>Solana on-chain verification → WATCH</h3><ul class="checks"><li class="pass">✓ <b>mint account</b> — SPL mint confirmed on-chain (Token-2022 program, 6 decimals)</li><li class="pass">✓ <b>freeze authority</b> — renounced — nobody can freeze holder funds</li><li class="pass">✓ <b>mint authority</b> — renounced — supply is fixed</li><li class="pass">✓ <b>supply cross-check</b> — on-chain supply 958.95M (no CoinGecko circulating figure to compare)</li><li class="unknown">? <b>holder concentration</b> — RPC limited (Solana RPC HTTP 429) — not assumed safe</li></ul>
+      <h4>Solana on-chain verification <span>Kept, with open questions flagged</span></h4>
+      <ul class="checks"><li class="check pass"><span class="check-icon">✓</span>
+         <span><b>mint account</b><small>SPL mint confirmed on-chain (Token-2022 program, 6 decimals)</small></span></li><li class="check pass"><span class="check-icon">✓</span>
+         <span><b>freeze authority</b><small>renounced — nobody can freeze holder funds</small></span></li><li class="check pass"><span class="check-icon">✓</span>
+         <span><b>mint authority</b><small>renounced — supply is fixed</small></span></li><li class="check pass"><span class="check-icon">✓</span>
+         <span><b>supply cross-check</b><small>on-chain supply 999.70M (no CoinGecko circulating figure to compare)</small></span></li><li class="check unknown"><span class="check-icon">?</span>
+         <span><b>holder concentration</b><small>RPC limited (Solana RPC HTTP 429) — not assumed safe</small></span></li></ul>
+      <p class="mint">Mint <code title="NV2RYH954cTJ3ckFUpvfqaQXU4ARqqDH3562nFSpump">NV2RYH…FSpump</code></p>
     </article>
-<article class="card watch">
-      <header><h2>👀 #5 POPPY <small>Poppy / SOL</small></h2>
-      <div class="score">7.31<small>/10</small></div></header>
-      <p class="meta">price <b>$0.000397</b> · mcap <b>$386.4K</b> · vol24h <b>$910.9K</b>
-      · 24h <b>+159.5%</b> · 7d <b>n/a</b> · via trending-pool</p>
-      <span class="muted">no sparkline</span>
-      <p class="mint">mint <code>6SjiDj8z9BrMdUCiYAYbJ4pqGM2ofpgWpKd8fuTG1qu8</code></p>
-      <div class="parts"><div class="part"><span>momentum</span><div class="bar"><i style="width:77.2%"></i></div><b>1.93/2.5</b><small>24h +159.5%</small></div><div class="part"><span>liquidity</span><div class="bar"><i style="width:84.80000000000001%"></i></div><b>2.12/2.5</b><small>24h volume $910.9K = 235.7% of mcap, pool reserve $50.9K</small></div><div class="part"><span>size</span><div class="bar"><i style="width:59.333333333333336%"></i></div><b>0.89/1.5</b><small>market cap $386.4K, unranked (true long tail)</small></div><div class="part"><span>demand</span><div class="bar"><i style="width:91.33333333333334%"></i></div><b>1.37/1.5</b><small>2521 buyers vs 2335 sellers (24h); on CoinGecko trending</small></div><div class="part"><span>age</span><div class="bar"><i style="width:50%"></i></div><b>0.5/1</b><small>pool age 3.5d</small></div><div class="part"><span>data</span><div class="bar"><i style="width:50%"></i></div><b>0.5/1</b><small>Solana mint known</small></div></div>
+<article class="card watch" id="candidate-3">
+      <header>
+        <div class="tok big">
+          <span class="avatar lg" style="--h:10">P</span>
+          <span>
+            <h3><span class="rank">#3</span> PINO</h3>
+            <small>PINO / SOL · via trending-pool</small>
+          </span>
+        </div>
+        <div class="card-head-right">
+          <span class="pill watch">WATCH</span>
+          <div class="ring" role="img" aria-label="Score 7.93 out of 10">
+    <svg width="76" height="76" viewBox="0 0 76 76">
+      <circle cx="38" cy="38" r="30" fill="none" stroke="rgba(148,163,184,.18)" stroke-width="7"/>
+      <circle cx="38" cy="38" r="30" fill="none" stroke="#fbbf24" stroke-width="7" stroke-linecap="round"
+        stroke-dasharray="149.5 188.5" transform="rotate(-90 38 38)"/>
+    </svg>
+    <div class="ring-num">7.93<small>/10</small></div>
+  </div>
+        </div>
+      </header>
+      <div class="metrics">
+        <div><small>Price</small><b class="num">$0.00179</b></div>
+        <div><small>Market cap</small><b class="num">$1.67M</b></div>
+        <div><small>Volume 24h</small><b class="num">$402.2K</b></div>
+        <div><small>Change 24h</small><b class="num up">+15.3%</b></div>
+      </div>
       
-      <h3>Solana on-chain verification → WATCH</h3><ul class="checks"><li class="pass">✓ <b>mint account</b> — SPL mint confirmed on-chain (Token-2022 program, 6 decimals)</li><li class="pass">✓ <b>freeze authority</b> — renounced — nobody can freeze holder funds</li><li class="pass">✓ <b>mint authority</b> — renounced — supply is fixed</li><li class="pass">✓ <b>supply cross-check</b> — on-chain supply 962.18M (no CoinGecko circulating figure to compare)</li><li class="unknown">? <b>holder concentration</b> — RPC limited (Solana RPC HTTP 429) — not assumed safe</li></ul>
-    </article>
-<article class="card watch">
-      <header><h2>👀 #6 FIGHT <small>FIGHT</small></h2>
-      <div class="score">7.15<small>/10</small></div></header>
-      <p class="meta">price <b>$0.0314</b> · mcap <b>$64.32M</b> · vol24h <b>$27.71M</b>
-      · 24h <b>+12.7%</b> · 7d <b>+58.5%</b> · rank #306 · via markets</p>
-      <svg width="160" height="40" viewBox="0 0 160 40"><polyline fill="none" stroke="#2ecc71" stroke-width="2" points="0,31.850978403714706 0.9580838323353293,31.719406473688334 1.9161676646706587,34.7801607991893 2.874251497005988,34.120197856383925 3.8323353293413174,30.67746352969816 4.790419161676647,32.208218389776476 5.748502994011976,32.59691034947001 6.706586826347305,30.889773944756925 7.664670658682635,28.894056217861333 8.622754491017965,27.453678747678374 9.580838323353294,31.287949750932462 10.538922155688624,26.805552228766736 11.497005988023952,26.88393701680009 12.455089820359282,29.465538150317553 13.41317365269461,30.69388573520447 14.37125748502994,29.762650087749574 15.32934131736527,26.76655024482116 16.2874251497006,30.353999891584635 17.24550898203593,30.171480835980436 18.203592814371255,30.680663304305696 19.16167664670659,29.503177390404453 20.119760479041915,28.431370865738963 21.07784431137725,31.593840196967395 22.035928143712574,33.417734973624206 22.994011976047904,35.001537010525624 23.95209580838323,34.14117816561722 24.910179640718564,33.068095929994605 25.868263473053894,33.49596851111636 26.82634730538922,33.07890038352943 27.784431137724553,33.49823474939841 28.74251497005988,35.43115406765018 29.70059880239521,37 30.65868263473054,28.397483779620142 31.61676646706587,27.154933930247047 32.5748502994012,26.2276927926507 33.532934131736525,24.91841854131133 34.49101796407186,26.274159395151223 35.449101796407184,26.25892304051286 36.40718562874251,27.2240351296593 37.365269461077844,26.474388799913946 38.32335329341318,28.294335528835898 39.2814371257485,24.623806429986715 40.23952095808383,21.069634496612824 41.197604790419156,26.525091113180697 42.1556886227545,30.038010652979985 43.11377245508982,29.701846444204165 44.07185628742515,29.23086256109625 45.02994011976048,32.139031819139305 45.98802395209581,30.825196046590435 46.946107784431135,29.858160967331198 47.90419161676646,29.725770938087713 48.8622754491018,29.7593493932477 49.82035928143713,32.6882640082406 50.778443113772454,32.271301576678994 51.73652694610779,32.88241983435962 52.69461077844311,32.94791452056165 53.65269461077844,31.909768843701723 54.61077844311377,31.40990336826578 55.568862275449106,31.877265387564993 56.52694610778443,31.70776325413553 57.48502994011976,32.270826806019734 58.44311377245509,32.892274706077366 59.40119760479042,33.2909106639386 60.359281437125745,32.96353823810105 61.31736526946108,27.885078430315545 62.27544910179641,30.175862720123618 63.23353293413174,32.656590734323245 64.19161676646706,31.94238118424184 65.1497005988024,32.02037221338671 66.10778443113772,31.97917509290993 67.06586826347305,30.915580139616353 68.02395209580838,32.00375896146384 68.98203592814372,32.0973029467237 69.94011976047904,30.834430651958726 70.89820359281437,32.525819920509036 71.8562874251497,32.594895778326276 72.81437125748502,31.55125408294131 73.77245508982037,31.774773488383936 74.73053892215569,34.70091021166252 75.68862275449102,32.90060671322553 76.64670658682635,32.11496144107258 77.60479041916167,30.781843210279316 78.562874251497,31.296617271874556 79.52095808383233,28.54971672066081 80.47904191616766,31.720560550137048 81.437125748503,26.83018175546394 82.39520958083831,25.956998871299792 83.35329341317365,26.96558038595559 84.311377245509,23.6483521534132 85.26946107784431,24.885041226250102 86.22754491017965,24.3653191047635 87.18562874251496,23.47583696513425 88.1437125748503,23.024347805034807 89.10179640718562,23.43907201953423 90.05988023952096,24.56417543279896 91.0179640718563,24.686647642454506 91.97604790419162,25.97938994683058 92.93413173652695,25.27800848470908 93.89221556886227,23.941800299450872 94.8502994011976,23.580199012903254 95.80838323353292,23.081586692082297 96.76646706586826,23.735680023828444 97.7245508982036,23.89434710621078 98.68263473053892,23.948137568143558 99.64071856287426,22.095062995911803 100.59880239520957,19.473483570585888 101.55688622754491,22.45284188203221 102.51497005988026,23.025068113869214 103.47305389221557,24.27350266171846 104.43113772455091,24.352572713518157 105.38922155688623,24.591038476543332 106.34730538922156,22.65154272858659 107.30538922155688,23.91862594639546 108.26347305389221,23.525165130579342 109.22155688622755,23.014114639890703 110.17964071856287,22.979082447721915 111.13772455089821,21.946952379386055 112.09580838323353,22.68541288855724 113.05389221556887,21.742962829773884 114.01197604790418,21.48797387511336 114.97005988023952,18.204866716778124 115.92814371257487,19.007301570280784 116.88622754491018,19.598584068256788 117.84431137724552,18.094608779882446 118.80239520958084,17.384498467779295 119.76047904191617,10.654365711085099 120.71856287425149,12.433194771390102 121.67664670658682,9.90710528417642 122.63473053892216,13.888990616243888 123.59281437125748,17.386881711548014 124.55089820359282,20.96635754353961 125.50898203592814,17.42616244258276 126.46706586826348,14.544610027421083 127.4251497005988,10.574703504863173 128.38323353293413,11.196607242311455 129.34131736526948,13.428950648267755 130.2994011976048,13.44667435968454 131.2574850299401,7.7474103347835594 132.21556886227543,8.63097354840168 133.17365269461078,12.03297987629789 134.1317365269461,13.116996989605145 135.08982035928145,13.665567138394682 136.04790419161677,12.886592845377944 137.00598802395209,12.116598810890014 137.96407185628743,12.76059716628275 138.92215568862275,14.610886509767624 139.88023952095807,13.576859287630217 140.83832335329342,13.62918780971491 141.79640718562874,12.735644645815068 142.75449101796409,13.353236848061435 143.7125748502994,11.150475132464774 144.67065868263472,10.283564713284271 145.62874251497004,9.96985573254468 146.5868263473054,11.370799599943243 147.54491017964074,7.721918534661086 148.50299401197606,8.959415854542456 149.46107784431138,7.935355050991674 150.4191616766467,3.897242717316729 151.37724550898204,4.4787911455357445 152.33532934131736,4.826660097071809 153.2934131736527,4.600091121083061 154.25149700598803,4.555296996450629 155.20958083832335,4.748920745219017 156.1676646706587,4.14870862245516 157.125748502994,4.350285285233447 158.08383233532933,4.116956554687803 159.04191616766465,3 160,4.197647059253249"/></svg>
-      <p class="mint">mint <code>8f62NyJGo7He5uWeveTA2JJQf4xzf8aqxkmzxRQ3mxfU</code></p>
-      <div class="parts"><div class="part"><span>momentum</span><div class="bar"><i style="width:90.39999999999999%"></i></div><b>2.26/2.5</b><small>7d +58.5%, sparkline rising in 51% of steps</small></div><div class="part"><span>liquidity</span><div class="bar"><i style="width:72%"></i></div><b>1.8/2.5</b><small>24h volume $27.71M = 43.1% of mcap</small></div><div class="part"><span>size</span><div class="bar"><i style="width:59.333333333333336%"></i></div><b>0.89/1.5</b><small>market cap $64.32M, CoinGecko rank #306</small></div><div class="part"><span>demand</span><div class="bar"><i style="width:26.666666666666668%"></i></div><b>0.4/1.5</b><small>no breadth signal in source data</small></div><div class="part"><span>age</span><div class="bar"><i style="width:80%"></i></div><b>0.8/1</b><small>-2.5% from ATH (listed coin with history)</small></div><div class="part"><span>data</span><div class="bar"><i style="width:100%"></i></div><b>1/1</b><small>Solana mint known; CoinGecko-listed; 7d sparkline present</small></div></div>
+      <h4>Score breakdown <span>every point names its figure</span></h4>
+      <div class="parts"><div class="part">
+        <span class="part-label">momentum</span>
+        <div class="bar"><i style="width:65.19999999999999%"></i></div>
+        <b class="num">1.63<span class="muted">/2.5</span></b>
+        <small>24h +15.3%</small>
+      </div><div class="part">
+        <span class="part-label">liquidity</span>
+        <div class="bar"><i style="width:89.2%"></i></div>
+        <b class="num">2.23<span class="muted">/2.5</span></b>
+        <small>24h volume $402.2K = 24.1% of mcap, pool reserve $100.0K</small>
+      </div><div class="part">
+        <span class="part-label">size</span>
+        <div class="bar"><i style="width:82.66666666666667%"></i></div>
+        <b class="num">1.24<span class="muted">/1.5</span></b>
+        <small>market cap $1.67M, unranked (true long tail)</small>
+      </div><div class="part">
+        <span class="part-label">demand</span>
+        <div class="bar"><i style="width:88.66666666666667%"></i></div>
+        <b class="num">1.33<span class="muted">/1.5</span></b>
+        <small>1224 buyers vs 1181 sellers (24h); on CoinGecko trending</small>
+      </div><div class="part">
+        <span class="part-label">age</span>
+        <div class="bar"><i style="width:100%"></i></div>
+        <b class="num">1<span class="muted">/1</span></b>
+        <small>pool age 72.3d</small>
+      </div><div class="part">
+        <span class="part-label">data</span>
+        <div class="bar"><i style="width:50%"></i></div>
+        <b class="num">0.5<span class="muted">/1</span></b>
+        <small>Solana mint known</small>
+      </div></div>
       
-      <h3>Solana on-chain verification → WATCH</h3><ul class="checks"><li class="pass">✓ <b>mint account</b> — SPL mint confirmed on-chain (Tokenkeg program, 9 decimals)</li><li class="pass">✓ <b>freeze authority</b> — renounced — nobody can freeze holder funds</li><li class="warn">⚠ <b>mint authority</b> — mint authority still live (8TRG…WhYk) — supply can be inflated</li><li class="pass">✓ <b>supply cross-check</b> — on-chain supply 8.94B; CoinGecko circulating is 22.9% of it</li><li class="unknown">? <b>holder concentration</b> — RPC limited (Solana RPC HTTP 429) — not assumed safe</li></ul>
+      <h4>Solana on-chain verification <span>Kept, with open questions flagged</span></h4>
+      <ul class="checks"><li class="check pass"><span class="check-icon">✓</span>
+         <span><b>mint account</b><small>SPL mint confirmed on-chain (Token-2022 program, 6 decimals)</small></span></li><li class="check pass"><span class="check-icon">✓</span>
+         <span><b>freeze authority</b><small>renounced — nobody can freeze holder funds</small></span></li><li class="check pass"><span class="check-icon">✓</span>
+         <span><b>mint authority</b><small>renounced — supply is fixed</small></span></li><li class="check pass"><span class="check-icon">✓</span>
+         <span><b>supply cross-check</b><small>on-chain supply 924.01M (no CoinGecko circulating figure to compare)</small></span></li><li class="check unknown"><span class="check-icon">?</span>
+         <span><b>holder concentration</b><small>RPC limited (Solana RPC HTTP 429) — not assumed safe</small></span></li></ul>
+      <p class="mint">Mint <code title="6d9fD5SxvN4DAG4SHQD8pebm8TM6XeSbYezPDjdapump">6d9fD5…dapump</code></p>
     </article>
-<article class="card watch">
-      <header><h2>👀 #7 TRIPLET <small>TripleT / SOL</small></h2>
-      <div class="score">6.79<small>/10</small></div></header>
-      <p class="meta">price <b>$0.00205</b> · mcap <b>$2.05M</b> · vol24h <b>$285.9K</b>
-      · 24h <b>-21.7%</b> · 7d <b>n/a</b> · via trending-pool</p>
-      <span class="muted">no sparkline</span>
-      <p class="mint">mint <code>J8PSdNP3QewKq2Z1JJJFDMaqF7KcaiJhR7gbr5KZpump</code></p>
-      <div class="parts"><div class="part"><span>momentum</span><div class="bar"><i style="width:28.4%"></i></div><b>0.71/2.5</b><small>24h -21.7%</small></div><div class="part"><span>liquidity</span><div class="bar"><i style="width:83.2%"></i></div><b>2.08/2.5</b><small>24h volume $285.9K = 14.0% of mcap, pool reserve $254.0K</small></div><div class="part"><span>size</span><div class="bar"><i style="width:86%"></i></div><b>1.29/1.5</b><small>market cap $2.05M, unranked (true long tail)</small></div><div class="part"><span>demand</span><div class="bar"><i style="width:80.66666666666666%"></i></div><b>1.21/1.5</b><small>816 buyers vs 908 sellers (24h); on CoinGecko trending</small></div><div class="part"><span>age</span><div class="bar"><i style="width:100%"></i></div><b>1/1</b><small>pool age 289.8d</small></div><div class="part"><span>data</span><div class="bar"><i style="width:50%"></i></div><b>0.5/1</b><small>Solana mint known</small></div></div>
+<article class="card watch" id="candidate-4">
+      <header>
+        <div class="tok big">
+          <span class="avatar lg" style="--h:340">T</span>
+          <span>
+            <h3><span class="rank">#4</span> TWO</h3>
+            <small>TWO / SOL · via trending-pool</small>
+          </span>
+        </div>
+        <div class="card-head-right">
+          <span class="pill watch">WATCH</span>
+          <div class="ring" role="img" aria-label="Score 7.62 out of 10">
+    <svg width="76" height="76" viewBox="0 0 76 76">
+      <circle cx="38" cy="38" r="30" fill="none" stroke="rgba(148,163,184,.18)" stroke-width="7"/>
+      <circle cx="38" cy="38" r="30" fill="none" stroke="#fbbf24" stroke-width="7" stroke-linecap="round"
+        stroke-dasharray="143.6 188.5" transform="rotate(-90 38 38)"/>
+    </svg>
+    <div class="ring-num">7.62<small>/10</small></div>
+  </div>
+        </div>
+      </header>
+      <div class="metrics">
+        <div><small>Price</small><b class="num">$0.00170</b></div>
+        <div><small>Market cap</small><b class="num">$1.66M</b></div>
+        <div><small>Volume 24h</small><b class="num">$3.26M</b></div>
+        <div><small>Change 24h</small><b class="num up">+209.2%</b></div>
+      </div>
       
-      <h3>Solana on-chain verification → WATCH</h3><ul class="checks"><li class="pass">✓ <b>mint account</b> — SPL mint confirmed on-chain (Token-2022 program, 6 decimals)</li><li class="pass">✓ <b>freeze authority</b> — renounced — nobody can freeze holder funds</li><li class="pass">✓ <b>mint authority</b> — renounced — supply is fixed</li><li class="pass">✓ <b>supply cross-check</b> — on-chain supply 999.86M (no CoinGecko circulating figure to compare)</li><li class="unknown">? <b>holder concentration</b> — RPC limited (Solana RPC HTTP 429) — not assumed safe</li></ul>
-    </article>
-<article class="card watch">
-      <header><h2>👀 #8 CLAUDIA <small>CLAUDIA / SOL</small></h2>
-      <div class="score">6.69<small>/10</small></div></header>
-      <p class="meta">price <b>$0.0119</b> · mcap <b>$11.29M</b> · vol24h <b>$783.9K</b>
-      · 24h <b>-10.1%</b> · 7d <b>n/a</b> · via trending-pool</p>
-      <span class="muted">no sparkline</span>
-      <p class="mint">mint <code>2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM</code></p>
-      <div class="parts"><div class="part"><span>momentum</span><div class="bar"><i style="width:40%"></i></div><b>1/2.5</b><small>24h -10.1%</small></div><div class="part"><span>liquidity</span><div class="bar"><i style="width:69.6%"></i></div><b>1.74/2.5</b><small>24h volume $783.9K = 6.9% of mcap, pool reserve $502.5K</small></div><div class="part"><span>size</span><div class="bar"><i style="width:87.33333333333334%"></i></div><b>1.31/1.5</b><small>market cap $11.29M, unranked (true long tail)</small></div><div class="part"><span>demand</span><div class="bar"><i style="width:75.99999999999999%"></i></div><b>1.14/1.5</b><small>1083 buyers vs 1312 sellers (24h); on CoinGecko trending</small></div><div class="part"><span>age</span><div class="bar"><i style="width:100%"></i></div><b>1/1</b><small>pool age 65.1d</small></div><div class="part"><span>data</span><div class="bar"><i style="width:50%"></i></div><b>0.5/1</b><small>Solana mint known</small></div></div>
+      <h4>Score breakdown <span>every point names its figure</span></h4>
+      <div class="parts"><div class="part">
+        <span class="part-label">momentum</span>
+        <div class="bar"><i style="width:69.19999999999999%"></i></div>
+        <b class="num">1.73<span class="muted">/2.5</span></b>
+        <small>24h +209.2%</small>
+      </div><div class="part">
+        <span class="part-label">liquidity</span>
+        <div class="bar"><i style="width:90.39999999999999%"></i></div>
+        <b class="num">2.26<span class="muted">/2.5</span></b>
+        <small>24h volume $3.26M = 197.1% of mcap, pool reserve $103.1K</small>
+      </div><div class="part">
+        <span class="part-label">size</span>
+        <div class="bar"><i style="width:82.66666666666667%"></i></div>
+        <b class="num">1.24<span class="muted">/1.5</span></b>
+        <small>market cap $1.66M, unranked (true long tail)</small>
+      </div><div class="part">
+        <span class="part-label">demand</span>
+        <div class="bar"><i style="width:92.66666666666666%"></i></div>
+        <b class="num">1.39<span class="muted">/1.5</span></b>
+        <small>7002 buyers vs 6368 sellers (24h); on CoinGecko trending</small>
+      </div><div class="part">
+        <span class="part-label">age</span>
+        <div class="bar"><i style="width:50%"></i></div>
+        <b class="num">0.5<span class="muted">/1</span></b>
+        <small>pool age 1.6d</small>
+      </div><div class="part">
+        <span class="part-label">data</span>
+        <div class="bar"><i style="width:50%"></i></div>
+        <b class="num">0.5<span class="muted">/1</span></b>
+        <small>Solana mint known</small>
+      </div></div>
       
-      <h3>Solana on-chain verification → WATCH</h3><ul class="checks"><li class="pass">✓ <b>mint account</b> — SPL mint confirmed on-chain (Token-2022 program, 6 decimals)</li><li class="pass">✓ <b>freeze authority</b> — renounced — nobody can freeze holder funds</li><li class="pass">✓ <b>mint authority</b> — renounced — supply is fixed</li><li class="pass">✓ <b>supply cross-check</b> — on-chain supply 946.21M (no CoinGecko circulating figure to compare)</li><li class="unknown">? <b>holder concentration</b> — RPC limited (Solana RPC HTTP 429) — not assumed safe</li></ul>
+      <h4>Solana on-chain verification <span>Kept, with open questions flagged</span></h4>
+      <ul class="checks"><li class="check pass"><span class="check-icon">✓</span>
+         <span><b>mint account</b><small>SPL mint confirmed on-chain (Token-2022 program, 6 decimals)</small></span></li><li class="check pass"><span class="check-icon">✓</span>
+         <span><b>freeze authority</b><small>renounced — nobody can freeze holder funds</small></span></li><li class="check pass"><span class="check-icon">✓</span>
+         <span><b>mint authority</b><small>renounced — supply is fixed</small></span></li><li class="check pass"><span class="check-icon">✓</span>
+         <span><b>supply cross-check</b><small>on-chain supply 958.95M (no CoinGecko circulating figure to compare)</small></span></li><li class="check unknown"><span class="check-icon">?</span>
+         <span><b>holder concentration</b><small>RPC limited (Solana RPC HTTP 429) — not assumed safe</small></span></li></ul>
+      <p class="mint">Mint <code title="7jHGjfwer6d7eMjvPuHJdxpRxsQk7TDZ7BxVyHEFpump">7jHGjf…EFpump</code></p>
     </article>
-<h2>📒 Paper watchlist (scoreboard)</h2><table><tr><th>token</th><th>verdict</th><th>score</th><th>first seen</th><th>latest</th><th>change</th><th>seen</th></tr><tr><td>ETCHY</td><td>WATCH</td><td>8.58/10</td><td>$0.00611</td><td>$0.00611</td><td>+0.0%</td><td>1</td></tr><tr><td>PUNCH</td><td>WATCH</td><td>8.26/10</td><td>$0.000415</td><td>$0.000415</td><td>+0.0%</td><td>1</td></tr><tr><td>PINO</td><td>WATCH</td><td>7.93/10</td><td>$0.00179</td><td>$0.00179</td><td>+0.0%</td><td>1</td></tr><tr><td>TWO</td><td>WATCH</td><td>7.62/10</td><td>$0.00170</td><td>$0.00170</td><td>+0.0%</td><td>1</td></tr><tr><td>POPPY</td><td>WATCH</td><td>7.31/10</td><td>$0.000397</td><td>$0.000397</td><td>+0.0%</td><td>1</td></tr><tr><td>FIGHT</td><td>WATCH</td><td>7.15/10</td><td>$0.0314</td><td>$0.0314</td><td>+0.0%</td><td>1</td></tr><tr><td>TRIPLET</td><td>WATCH</td><td>6.79/10</td><td>$0.00205</td><td>$0.00205</td><td>+0.0%</td><td>1</td></tr><tr><td>CLAUDIA</td><td>WATCH</td><td>6.69/10</td><td>$0.0119</td><td>$0.0119</td><td>+0.0%</td><td>1</td></tr></table>
-<footer>Data by Coingecko API · Solana mainnet read-only JSON-RPC (https://api.mainnet-beta.solana.com) ·
-Every figure above traces to a logged API/RPC call in <code>output/audit.jsonl</code>. Not financial advice.</footer>
-</main></body></html>
+<article class="card watch" id="candidate-5">
+      <header>
+        <div class="tok big">
+          <span class="avatar lg" style="--h:18">P</span>
+          <span>
+            <h3><span class="rank">#5</span> POPPY</h3>
+            <small>Poppy / SOL · via trending-pool</small>
+          </span>
+        </div>
+        <div class="card-head-right">
+          <span class="pill watch">WATCH</span>
+          <div class="ring" role="img" aria-label="Score 7.31 out of 10">
+    <svg width="76" height="76" viewBox="0 0 76 76">
+      <circle cx="38" cy="38" r="30" fill="none" stroke="rgba(148,163,184,.18)" stroke-width="7"/>
+      <circle cx="38" cy="38" r="30" fill="none" stroke="#fbbf24" stroke-width="7" stroke-linecap="round"
+        stroke-dasharray="137.8 188.5" transform="rotate(-90 38 38)"/>
+    </svg>
+    <div class="ring-num">7.31<small>/10</small></div>
+  </div>
+        </div>
+      </header>
+      <div class="metrics">
+        <div><small>Price</small><b class="num">$0.000397</b></div>
+        <div><small>Market cap</small><b class="num">$386.4K</b></div>
+        <div><small>Volume 24h</small><b class="num">$910.9K</b></div>
+        <div><small>Change 24h</small><b class="num up">+159.5%</b></div>
+      </div>
+      
+      <h4>Score breakdown <span>every point names its figure</span></h4>
+      <div class="parts"><div class="part">
+        <span class="part-label">momentum</span>
+        <div class="bar"><i style="width:77.2%"></i></div>
+        <b class="num">1.93<span class="muted">/2.5</span></b>
+        <small>24h +159.5%</small>
+      </div><div class="part">
+        <span class="part-label">liquidity</span>
+        <div class="bar"><i style="width:84.80000000000001%"></i></div>
+        <b class="num">2.12<span class="muted">/2.5</span></b>
+        <small>24h volume $910.9K = 235.7% of mcap, pool reserve $50.9K</small>
+      </div><div class="part">
+        <span class="part-label">size</span>
+        <div class="bar"><i style="width:59.333333333333336%"></i></div>
+        <b class="num">0.89<span class="muted">/1.5</span></b>
+        <small>market cap $386.4K, unranked (true long tail)</small>
+      </div><div class="part">
+        <span class="part-label">demand</span>
+        <div class="bar"><i style="width:91.33333333333334%"></i></div>
+        <b class="num">1.37<span class="muted">/1.5</span></b>
+        <small>2521 buyers vs 2335 sellers (24h); on CoinGecko trending</small>
+      </div><div class="part">
+        <span class="part-label">age</span>
+        <div class="bar"><i style="width:50%"></i></div>
+        <b class="num">0.5<span class="muted">/1</span></b>
+        <small>pool age 3.5d</small>
+      </div><div class="part">
+        <span class="part-label">data</span>
+        <div class="bar"><i style="width:50%"></i></div>
+        <b class="num">0.5<span class="muted">/1</span></b>
+        <small>Solana mint known</small>
+      </div></div>
+      
+      <h4>Solana on-chain verification <span>Kept, with open questions flagged</span></h4>
+      <ul class="checks"><li class="check pass"><span class="check-icon">✓</span>
+         <span><b>mint account</b><small>SPL mint confirmed on-chain (Token-2022 program, 6 decimals)</small></span></li><li class="check pass"><span class="check-icon">✓</span>
+         <span><b>freeze authority</b><small>renounced — nobody can freeze holder funds</small></span></li><li class="check pass"><span class="check-icon">✓</span>
+         <span><b>mint authority</b><small>renounced — supply is fixed</small></span></li><li class="check pass"><span class="check-icon">✓</span>
+         <span><b>supply cross-check</b><small>on-chain supply 962.18M (no CoinGecko circulating figure to compare)</small></span></li><li class="check unknown"><span class="check-icon">?</span>
+         <span><b>holder concentration</b><small>RPC limited (Solana RPC HTTP 429) — not assumed safe</small></span></li></ul>
+      <p class="mint">Mint <code title="6SjiDj8z9BrMdUCiYAYbJ4pqGM2ofpgWpKd8fuTG1qu8">6SjiDj…TG1qu8</code></p>
+    </article>
+<article class="card watch" id="candidate-6">
+      <header>
+        <div class="tok big">
+          <span class="avatar lg" style="--h:160">F</span>
+          <span>
+            <h3><span class="rank">#6</span> FIGHT</h3>
+            <small>FIGHT · via markets · CoinGecko rank #306</small>
+          </span>
+        </div>
+        <div class="card-head-right">
+          <span class="pill watch">WATCH</span>
+          <div class="ring" role="img" aria-label="Score 7.15 out of 10">
+    <svg width="76" height="76" viewBox="0 0 76 76">
+      <circle cx="38" cy="38" r="30" fill="none" stroke="rgba(148,163,184,.18)" stroke-width="7"/>
+      <circle cx="38" cy="38" r="30" fill="none" stroke="#fbbf24" stroke-width="7" stroke-linecap="round"
+        stroke-dasharray="134.8 188.5" transform="rotate(-90 38 38)"/>
+    </svg>
+    <div class="ring-num">7.15<small>/10</small></div>
+  </div>
+        </div>
+      </header>
+      <div class="metrics">
+        <div><small>Price</small><b class="num">$0.0314</b></div>
+        <div><small>Market cap</small><b class="num">$64.32M</b></div>
+        <div><small>Volume 24h</small><b class="num">$27.71M</b></div>
+        <div><small>Change 24h</small><b class="num up">+12.7%</b></div>
+      </div>
+      <div class="spark"><svg width="520" height="56" viewBox="0 0 520 56"><polyline fill="none" stroke="#2ecc71" stroke-width="2" points="0,45.42790941722751 3.1137724550898205,45.23442128483578 6.227544910179641,49.73553058704308 9.341317365269461,48.76499684762342 12.455089820359282,43.70215224955612 15.568862275449101,45.95326233790659 18.682634730538922,46.52486816098531 21.79640718562874,44.01437344817195 24.910179640718564,41.079494438031375 28.023952095808383,38.96129227599761 31.137724550898202,44.599926104312445 34.25149700598803,38.00816504230402 37.365269461077844,38.1234367894119 40.47904191616767,41.919909044584635 43.59281437125748,43.72630255177128 46.706586826347305,42.356838364337605 49.82035928143713,37.95080918356054 52.93413173652694,43.22647042880094 56.047904191616766,42.95806005291241 59.16167664670658,43.706857800449555 62.275449101796404,41.97526086824184 65.38922155688623,40.3990748025573 68.50299401197606,45.049764995540286 71.61676646706587,47.731963196506186 74.73053892215569,50.06108383900827 77.8443113772455,48.79585024355474 80.95808383233533,47.21778813234501 84.07185628742515,47.84701251634758 87.18562874251496,47.2336770346021 90.2994011976048,47.85034521970354 93.41317365269461,50.69287362889733 96.52694610778443,53 99.64071856287426,40.349240852382565 102.75449101796407,38.52196166212801 105.86826347305389,37.15837175389809 108.9820359281437,35.232968443104895 112.09580838323353,37.22670499286944 115.20958083832335,37.2042985889895 118.32335329341316,38.623581073028376 121.437125748503,37.52115999987345 124.55089820359281,40.19755224828808 127.66467065868262,34.799715338215755 130.77844311377245,29.572991906783567 133.89221556886227,37.59572222526573 137.0059880239521,42.76178037202939 140.11976047904193,42.26742124147671 143.23353293413174,41.574797883965076 146.34730538922156,45.85151738108721 149.46107784431138,43.91940595086829 152.5748502994012,42.49729554019294 155.688622754491,42.30260432071722 158.80239520958085,42.351984401834855 161.91616766467067,46.659211776824414 165.02994011976048,46.046031730410284 168.1437125748503,46.94473505052885 171.2574850299401,47.04105076553185 174.37125748502993,45.51436594662018 177.48502994011977,44.779269659214386 180.5988023952096,45.466566746419105 183.7125748502994,45.21729890314048 186.82634730538922,46.045333538264316 189.94011976047904,46.9592275089373 193.05389221556885,47.54545685873323 196.16766467065867,47.06402682073684 199.2814371257485,39.59570357399345 202.39520958083833,42.96450400018179 205.50898203592814,46.612633432828304 208.62275449101796,45.56232527094388 211.73652694610777,45.677017960862806 214.8502994011976,45.616433960161665 217.9640718562874,44.05232373472993 221.07784431137725,45.65258670803505 224.19161676646706,45.790151392240745 227.30538922155688,43.93298625288048 230.4191616766467,46.420323412513284 233.5329341317365,46.52190555636218 236.64670658682633,44.98713835726663 239.76047904191617,45.31584336527049 242.874251497006,49.61898560538605 245.9880239520958,46.97148046062577 249.10179640718562,45.81611976628321 252.21556886227543,43.85565177982252 255.32934131736525,44.612672458639054 258.4431137724551,40.573112824501194 261.5568862275449,45.236118456083894 264.6706586826347,38.04438493450579 267.78443113772454,36.76029245779381 270.89820359281435,38.24350056758175 274.0119760479042,33.36522375501941 277.125748502994,35.18388415625015 280.23952095808386,34.41958691876985 283.3532934131736,33.11152494872684 286.4670658682635,32.44757030152178 289.58083832335325,33.05745885225622 292.6946107784431,34.71202269529259 295.80838323353294,34.89212888596251 298.92215568862275,36.79322051004497 302.03592814371257,35.76177718339571 305.1497005988024,33.79676514625128 308.2634730538922,33.26499854838714 311.377245508982,32.531745135415136 314.49101796407183,33.49364709386536 317.6047904191617,33.72698103854526 320.71856287425146,33.80608465903464 323.83233532934133,31.080974993987947 326.9461077844311,27.22571113321454 330.05988023952096,31.60712041475325 333.1736526946108,32.44862957921943 336.2874251497006,34.28456273782127 339.4011976047904,34.40084222576199 342.5149700598802,34.75152717138725 345.6287425149701,31.899327542039106 348.74251497005986,33.76268521528743 351.85628742514973,33.18406636849903 354.97005988023955,32.432521529251034 358.08383233532936,32.381003599591054 361.1976047904192,30.863165263803022 364.311377245509,31.94913660081947 367.4251497005988,30.56318063202042 370.5389221556886,30.18819687516671 373.65269461077844,25.360098112909004 376.7664670658683,26.540149368059975 379.88023952095807,27.409682453318805 382.99401197604794,25.19795408806242 386.1077844311377,24.153674217322493 389.2215568862276,14.256420163360438 392.33532934131733,16.87234525204427 395.4491017964072,13.15750777084768 398.562874251497,19.013221494476305 401.67664670658684,24.157178987570607 404.79041916167665,29.421114034617073 407.90419161676647,24.21494476850406 411.0179640718563,19.977367687383946 414.1317365269461,14.139269860092902 417.2455089820359,15.053834179869789 420.3592814371258,18.33669212980552 423.47305389221555,18.362756411300794 426.5868263473054,9.981485786446413 429.7005988023952,11.280843453531887 432.81437125748505,16.28379393573219 435.9281437125748,17.877936749419327 439.0419161676647,18.684657556462767 442.1556886227545,17.5391071255558 445.2694610778443,16.406762957191198 448.3832335329341,17.353819362180516 451.49700598802394,20.07483310259945 454.61077844311376,18.554204834750315 457.72455089820363,18.631158543698398 460.8383233532934,17.317124479139807 463.95209580838326,18.225348305972695 467.065868263473,14.98599284185996 470.1796407185629,13.711124578359218 473.29341317365265,13.249787841977472 476.4071856287425,15.30999941168124 479.52095808383234,9.943997845089832 482.63473053892216,11.763846844915378 485.748502994012,10.257875074987759 488.8622754491018,4.319474584289303 491.9760479041916,5.174692861081979 495.0898203592814,5.6862648486350125 498.20359281437123,5.353075178063321 501.3173652694611,5.287201465368575 504.43113772455087,5.571942272380909 507.54491017964074,4.6892773859634715 510.6586826347305,4.985713654755074 513.7724550898204,4.642583168658533 516.8862275449102,3 520,4.761245675372422"/></svg></div>
+      <h4>Score breakdown <span>every point names its figure</span></h4>
+      <div class="parts"><div class="part">
+        <span class="part-label">momentum</span>
+        <div class="bar"><i style="width:90.39999999999999%"></i></div>
+        <b class="num">2.26<span class="muted">/2.5</span></b>
+        <small>7d +58.5%, sparkline rising in 51% of steps</small>
+      </div><div class="part">
+        <span class="part-label">liquidity</span>
+        <div class="bar"><i style="width:72%"></i></div>
+        <b class="num">1.8<span class="muted">/2.5</span></b>
+        <small>24h volume $27.71M = 43.1% of mcap</small>
+      </div><div class="part">
+        <span class="part-label">size</span>
+        <div class="bar"><i style="width:59.333333333333336%"></i></div>
+        <b class="num">0.89<span class="muted">/1.5</span></b>
+        <small>market cap $64.32M, CoinGecko rank #306</small>
+      </div><div class="part">
+        <span class="part-label">demand</span>
+        <div class="bar"><i style="width:26.666666666666668%"></i></div>
+        <b class="num">0.4<span class="muted">/1.5</span></b>
+        <small>no breadth signal in source data</small>
+      </div><div class="part">
+        <span class="part-label">age</span>
+        <div class="bar"><i style="width:80%"></i></div>
+        <b class="num">0.8<span class="muted">/1</span></b>
+        <small>-2.5% from ATH (listed coin with history)</small>
+      </div><div class="part">
+        <span class="part-label">data</span>
+        <div class="bar"><i style="width:100%"></i></div>
+        <b class="num">1<span class="muted">/1</span></b>
+        <small>Solana mint known; CoinGecko-listed; 7d sparkline present</small>
+      </div></div>
+      
+      <h4>Solana on-chain verification <span>Kept, with open questions flagged</span></h4>
+      <ul class="checks"><li class="check pass"><span class="check-icon">✓</span>
+         <span><b>mint account</b><small>SPL mint confirmed on-chain (Tokenkeg program, 9 decimals)</small></span></li><li class="check pass"><span class="check-icon">✓</span>
+         <span><b>freeze authority</b><small>renounced — nobody can freeze holder funds</small></span></li><li class="check warn"><span class="check-icon">⚠</span>
+         <span><b>mint authority</b><small>mint authority still live (8TRG…WhYk) — supply can be inflated</small></span></li><li class="check pass"><span class="check-icon">✓</span>
+         <span><b>supply cross-check</b><small>on-chain supply 8.94B; CoinGecko circulating is 22.9% of it</small></span></li><li class="check unknown"><span class="check-icon">?</span>
+         <span><b>holder concentration</b><small>RPC limited (Solana RPC HTTP 429) — not assumed safe</small></span></li></ul>
+      <p class="mint">Mint <code title="8f62NyJGo7He5uWeveTA2JJQf4xzf8aqxkmzxRQ3mxfU">8f62Ny…Q3mxfU</code></p>
+    </article>
+<article class="card watch" id="candidate-7">
+      <header>
+        <div class="tok big">
+          <span class="avatar lg" style="--h:158">T</span>
+          <span>
+            <h3><span class="rank">#7</span> TRIPLET</h3>
+            <small>TripleT / SOL · via trending-pool</small>
+          </span>
+        </div>
+        <div class="card-head-right">
+          <span class="pill watch">WATCH</span>
+          <div class="ring" role="img" aria-label="Score 6.79 out of 10">
+    <svg width="76" height="76" viewBox="0 0 76 76">
+      <circle cx="38" cy="38" r="30" fill="none" stroke="rgba(148,163,184,.18)" stroke-width="7"/>
+      <circle cx="38" cy="38" r="30" fill="none" stroke="#fbbf24" stroke-width="7" stroke-linecap="round"
+        stroke-dasharray="128.0 188.5" transform="rotate(-90 38 38)"/>
+    </svg>
+    <div class="ring-num">6.79<small>/10</small></div>
+  </div>
+        </div>
+      </header>
+      <div class="metrics">
+        <div><small>Price</small><b class="num">$0.00205</b></div>
+        <div><small>Market cap</small><b class="num">$2.05M</b></div>
+        <div><small>Volume 24h</small><b class="num">$285.9K</b></div>
+        <div><small>Change 24h</small><b class="num down">-21.7%</b></div>
+      </div>
+      
+      <h4>Score breakdown <span>every point names its figure</span></h4>
+      <div class="parts"><div class="part">
+        <span class="part-label">momentum</span>
+        <div class="bar"><i style="width:28.4%"></i></div>
+        <b class="num">0.71<span class="muted">/2.5</span></b>
+        <small>24h -21.7%</small>
+      </div><div class="part">
+        <span class="part-label">liquidity</span>
+        <div class="bar"><i style="width:83.2%"></i></div>
+        <b class="num">2.08<span class="muted">/2.5</span></b>
+        <small>24h volume $285.9K = 14.0% of mcap, pool reserve $254.0K</small>
+      </div><div class="part">
+        <span class="part-label">size</span>
+        <div class="bar"><i style="width:86%"></i></div>
+        <b class="num">1.29<span class="muted">/1.5</span></b>
+        <small>market cap $2.05M, unranked (true long tail)</small>
+      </div><div class="part">
+        <span class="part-label">demand</span>
+        <div class="bar"><i style="width:80.66666666666666%"></i></div>
+        <b class="num">1.21<span class="muted">/1.5</span></b>
+        <small>816 buyers vs 908 sellers (24h); on CoinGecko trending</small>
+      </div><div class="part">
+        <span class="part-label">age</span>
+        <div class="bar"><i style="width:100%"></i></div>
+        <b class="num">1<span class="muted">/1</span></b>
+        <small>pool age 289.8d</small>
+      </div><div class="part">
+        <span class="part-label">data</span>
+        <div class="bar"><i style="width:50%"></i></div>
+        <b class="num">0.5<span class="muted">/1</span></b>
+        <small>Solana mint known</small>
+      </div></div>
+      
+      <h4>Solana on-chain verification <span>Kept, with open questions flagged</span></h4>
+      <ul class="checks"><li class="check pass"><span class="check-icon">✓</span>
+         <span><b>mint account</b><small>SPL mint confirmed on-chain (Token-2022 program, 6 decimals)</small></span></li><li class="check pass"><span class="check-icon">✓</span>
+         <span><b>freeze authority</b><small>renounced — nobody can freeze holder funds</small></span></li><li class="check pass"><span class="check-icon">✓</span>
+         <span><b>mint authority</b><small>renounced — supply is fixed</small></span></li><li class="check pass"><span class="check-icon">✓</span>
+         <span><b>supply cross-check</b><small>on-chain supply 999.86M (no CoinGecko circulating figure to compare)</small></span></li><li class="check unknown"><span class="check-icon">?</span>
+         <span><b>holder concentration</b><small>RPC limited (Solana RPC HTTP 429) — not assumed safe</small></span></li></ul>
+      <p class="mint">Mint <code title="J8PSdNP3QewKq2Z1JJJFDMaqF7KcaiJhR7gbr5KZpump">J8PSdN…KZpump</code></p>
+    </article>
+<article class="card watch" id="candidate-8">
+      <header>
+        <div class="tok big">
+          <span class="avatar lg" style="--h:319">C</span>
+          <span>
+            <h3><span class="rank">#8</span> CLAUDIA</h3>
+            <small>CLAUDIA / SOL · via trending-pool</small>
+          </span>
+        </div>
+        <div class="card-head-right">
+          <span class="pill watch">WATCH</span>
+          <div class="ring" role="img" aria-label="Score 6.69 out of 10">
+    <svg width="76" height="76" viewBox="0 0 76 76">
+      <circle cx="38" cy="38" r="30" fill="none" stroke="rgba(148,163,184,.18)" stroke-width="7"/>
+      <circle cx="38" cy="38" r="30" fill="none" stroke="#fbbf24" stroke-width="7" stroke-linecap="round"
+        stroke-dasharray="126.1 188.5" transform="rotate(-90 38 38)"/>
+    </svg>
+    <div class="ring-num">6.69<small>/10</small></div>
+  </div>
+        </div>
+      </header>
+      <div class="metrics">
+        <div><small>Price</small><b class="num">$0.0119</b></div>
+        <div><small>Market cap</small><b class="num">$11.29M</b></div>
+        <div><small>Volume 24h</small><b class="num">$783.9K</b></div>
+        <div><small>Change 24h</small><b class="num down">-10.1%</b></div>
+      </div>
+      
+      <h4>Score breakdown <span>every point names its figure</span></h4>
+      <div class="parts"><div class="part">
+        <span class="part-label">momentum</span>
+        <div class="bar"><i style="width:40%"></i></div>
+        <b class="num">1<span class="muted">/2.5</span></b>
+        <small>24h -10.1%</small>
+      </div><div class="part">
+        <span class="part-label">liquidity</span>
+        <div class="bar"><i style="width:69.6%"></i></div>
+        <b class="num">1.74<span class="muted">/2.5</span></b>
+        <small>24h volume $783.9K = 6.9% of mcap, pool reserve $502.5K</small>
+      </div><div class="part">
+        <span class="part-label">size</span>
+        <div class="bar"><i style="width:87.33333333333334%"></i></div>
+        <b class="num">1.31<span class="muted">/1.5</span></b>
+        <small>market cap $11.29M, unranked (true long tail)</small>
+      </div><div class="part">
+        <span class="part-label">demand</span>
+        <div class="bar"><i style="width:75.99999999999999%"></i></div>
+        <b class="num">1.14<span class="muted">/1.5</span></b>
+        <small>1083 buyers vs 1312 sellers (24h); on CoinGecko trending</small>
+      </div><div class="part">
+        <span class="part-label">age</span>
+        <div class="bar"><i style="width:100%"></i></div>
+        <b class="num">1<span class="muted">/1</span></b>
+        <small>pool age 65.1d</small>
+      </div><div class="part">
+        <span class="part-label">data</span>
+        <div class="bar"><i style="width:50%"></i></div>
+        <b class="num">0.5<span class="muted">/1</span></b>
+        <small>Solana mint known</small>
+      </div></div>
+      
+      <h4>Solana on-chain verification <span>Kept, with open questions flagged</span></h4>
+      <ul class="checks"><li class="check pass"><span class="check-icon">✓</span>
+         <span><b>mint account</b><small>SPL mint confirmed on-chain (Token-2022 program, 6 decimals)</small></span></li><li class="check pass"><span class="check-icon">✓</span>
+         <span><b>freeze authority</b><small>renounced — nobody can freeze holder funds</small></span></li><li class="check pass"><span class="check-icon">✓</span>
+         <span><b>mint authority</b><small>renounced — supply is fixed</small></span></li><li class="check pass"><span class="check-icon">✓</span>
+         <span><b>supply cross-check</b><small>on-chain supply 946.21M (no CoinGecko circulating figure to compare)</small></span></li><li class="check unknown"><span class="check-icon">?</span>
+         <span><b>holder concentration</b><small>RPC limited (Solana RPC HTTP 429) — not assumed safe</small></span></li></ul>
+      <p class="mint">Mint <code title="2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM">2j5SaS…hnW2ZM</code></p>
+    </article></div>
+  </section>
+
+  <section id="methodology" aria-label="Methodology">
+    <div class="sec-head"><h2>Methodology</h2><p>The rules are fixed before the run — not fitted to the results.</p></div>
+    <div class="rules">
+      <div class="rule"><span class="tag" style="color:var(--red)">HARD VETO</span>
+        <h3>Rejected regardless of score</h3>
+        <p>A live freeze authority, top-10 holders controlling 65% or more of supply, or a mint that does not match the CoinGecko record ends the discussion.</p></div>
+      <div class="rule"><span class="tag" style="color:var(--amber)">WATCH, NOT PASS</span>
+        <h3>Unknown is never “safe”</h3>
+        <p>When an RPC limit hides holder data, the verdict drops to WATCH and says so. Missing evidence is flagged, never assumed away.</p></div>
+      <div class="rule"><span class="tag" style="color:var(--cyan)">TRACEABILITY</span>
+        <h3>Every figure has a receipt</h3>
+        <p>Each score component cites its input figure, and every API/RPC call is written to an audit log a judge can replay.</p></div>
+      <div class="rule"><span class="tag" style="color:var(--mint)">GUARDRAILS</span>
+        <h3>Read-only by design</h3>
+        <p>No wallet, no trading, no custody. Picks land on a paper watchlist with a scoreboard, and 13 unit tests cover the veto logic.</p></div>
+    </div>
+  </section>
+
+  <section aria-label="Paper watchlist">
+    <div class="sec-head"><h2>Paper watchlist</h2><p>Scoreboard since first sighting. No real funds involved.</p></div>
+    <div class="table-card"><table>
+      <thead><tr><th>Token</th><th>Verdict</th><th>Score</th><th>First seen</th><th>Latest</th><th>Change</th><th>Seen</th></tr></thead>
+      <tbody><tr><td><b>ETCHY</b></td><td><span class="pill watch">WATCH</span></td>
+      <td class="num">8.58/10</td><td class="num">$0.00611</td>
+      <td class="num">$0.00611</td>
+      <td class="num up">+0.0%</td>
+      <td class="num">1</td></tr><tr><td><b>PUNCH</b></td><td><span class="pill watch">WATCH</span></td>
+      <td class="num">8.26/10</td><td class="num">$0.000415</td>
+      <td class="num">$0.000415</td>
+      <td class="num up">+0.0%</td>
+      <td class="num">1</td></tr><tr><td><b>PINO</b></td><td><span class="pill watch">WATCH</span></td>
+      <td class="num">7.93/10</td><td class="num">$0.00179</td>
+      <td class="num">$0.00179</td>
+      <td class="num up">+0.0%</td>
+      <td class="num">1</td></tr><tr><td><b>TWO</b></td><td><span class="pill watch">WATCH</span></td>
+      <td class="num">7.62/10</td><td class="num">$0.00170</td>
+      <td class="num">$0.00170</td>
+      <td class="num up">+0.0%</td>
+      <td class="num">1</td></tr><tr><td><b>POPPY</b></td><td><span class="pill watch">WATCH</span></td>
+      <td class="num">7.31/10</td><td class="num">$0.000397</td>
+      <td class="num">$0.000397</td>
+      <td class="num up">+0.0%</td>
+      <td class="num">1</td></tr><tr><td><b>FIGHT</b></td><td><span class="pill watch">WATCH</span></td>
+      <td class="num">7.15/10</td><td class="num">$0.0314</td>
+      <td class="num">$0.0314</td>
+      <td class="num up">+0.0%</td>
+      <td class="num">1</td></tr><tr><td><b>TRIPLET</b></td><td><span class="pill watch">WATCH</span></td>
+      <td class="num">6.79/10</td><td class="num">$0.00205</td>
+      <td class="num">$0.00205</td>
+      <td class="num up">+0.0%</td>
+      <td class="num">1</td></tr><tr><td><b>CLAUDIA</b></td><td><span class="pill watch">WATCH</span></td>
+      <td class="num">6.69/10</td><td class="num">$0.0119</td>
+      <td class="num">$0.0119</td>
+      <td class="num up">+0.0%</td>
+      <td class="num">1</td></tr></tbody>
+    </table></div>
+  </section>
+  
+
+  <footer>
+    <div class="foot-grid">
+      <div><b>Yuerta Long-Tail Scout</b><br>
+      Data by Coingecko API · Solana mainnet read-only JSON-RPC (https://api.mainnet-beta.solana.com)</div>
+      <div>Snapshot of run 2026-12-11 03:05 UTC — figures age, re-run the agent for fresh data.<br>
+      <a href="https://github.com/wahyunp26-source/yuerta-long-tail-scout">github.com/wahyunp26-source/yuerta-long-tail-scout</a></div>
+    </div>
+    <p>Research tooling, not financial advice. The agent scouts and vetoes; a human decides.</p>
+  </footer>
+</div>
+</body></html>
