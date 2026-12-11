@@ -1,206 +1,293 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Yuerta Long-Tail Scout — Solana long-tail research agent</title>
+<title>Yuerta Long-Tail Scout — Solana long-tail markets, scored &amp; vetoed on-chain</title>
 <meta name="description" content="Autonomous agent that discovers long-tail Solana tokens with CoinGecko data, scores them explainably, then vetoes the dangerous ones on-chain. Read-only: no wallet, no trading, no custody.">
 <style>
 :root{
   color-scheme:dark;
-  --bg:#070b14; --panel:#0d1424; --panel2:#101a30; --line:rgba(148,163,184,.16);
-  --txt:#eef2fb; --mut:#94a3c4; --mut2:#64748f;
-  --mint:#14f195; --violet:#9945ff; --cyan:#38bdf8;
-  --green:#34d399; --amber:#fbbf24; --red:#f87171;
-  --radius:18px;
+  --bg:#0B0E11; --panel:#12161C; --panel2:#1E2329; --panel3:#2B3139;
+  --line:#2B3139; --line2:#1E2329;
+  --txt:#EAECEF; --mut:#848E9C; --mut2:#5E6673;
+  --yellow:#F0B90B; --yellow-d:#C99400;
+  --green:#0ECB81; --red:#F6465D;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;color:var(--txt);background:var(--bg);
-  font:16px/1.6 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font:14px/1.5 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   -webkit-font-smoothing:antialiased}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
-  background:
-    radial-gradient(900px 480px at 15% -10%,rgba(20,241,149,.13),transparent 60%),
-    radial-gradient(900px 520px at 90% -10%,rgba(153,69,255,.16),transparent 60%),
-    linear-gradient(rgba(148,163,184,.045) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(148,163,184,.045) 1px,transparent 1px);
-  background-size:auto,auto,56px 56px,56px 56px}
-a{color:var(--cyan);text-decoration:none}a:hover{text-decoration:underline}
-.num{font-variant-numeric:tabular-nums;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
-.muted{color:var(--mut2)} .up{color:var(--green)} .down{color:var(--red)}
-.wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 22px 72px}
+a{color:var(--yellow);text-decoration:none}a:hover{text-decoration:underline}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--mut2)} .up{color:var(--green)} .down{color:var(--red)} .strong{font-weight:700}
+.r{text-align:right!important}
+.wrap{max-width:1280px;margin:0 auto;padding:0 24px 64px}
 
-/* ── top bar ─────────────────────────────── */
-.topbar{position:sticky;top:0;z-index:10;backdrop-filter:blur(14px);
-  background:rgba(7,11,20,.78);border-bottom:1px solid var(--line)}
-.topbar-in{max-width:1180px;margin:0 auto;padding:14px 22px;display:flex;align-items:center;gap:16px}
-.brand{display:flex;align-items:center;gap:12px;color:var(--txt)}
+/* ── exchange top bar ────────────────────── */
+.topbar{position:sticky;top:0;z-index:20;background:#0B0E11;border-bottom:1px solid var(--line2)}
+.topbar-in{max-width:1280px;margin:0 auto;padding:0 24px;height:64px;display:flex;align-items:center;gap:28px}
+.brand{display:flex;align-items:center;gap:11px;color:var(--txt);flex:none}
 .brand:hover{text-decoration:none}
-.logo{width:42px;height:42px;border-radius:12px;flex:none;display:grid;place-items:center;
-  background:linear-gradient(135deg,var(--mint),var(--violet));
-  box-shadow:0 6px 22px rgba(20,241,149,.28)}
-.brand b{font-size:17px;letter-spacing:-.01em;display:block;line-height:1.2}
-.brand small{color:var(--mut);font-size:12.5px;display:block}
-nav{margin-left:auto;display:flex;align-items:center;gap:26px;font-size:14.5px}
-nav a{color:var(--mut);font-weight:550}nav a:hover{color:var(--txt);text-decoration:none}
-.btn{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:11px;
-  border:1px solid var(--line);background:var(--panel2);color:var(--txt)!important;font-weight:600}
-.btn:hover{border-color:rgba(20,241,149,.5);text-decoration:none}
-@media(max-width:760px){nav a:not(.btn){display:none}}
+.logo{width:34px;height:34px;flex:none;background:var(--yellow);border-radius:6px;display:grid;place-items:center}
+.brand b{font-size:17px;font-weight:800;letter-spacing:.01em}
+.brand b span{color:var(--yellow)}
+.brand small{display:block;color:var(--mut);font-size:11px;line-height:1.1}
+nav{display:flex;align-items:center;gap:24px;font-size:14px;font-weight:550}
+nav a{color:#B7BDC6}nav a:hover{color:var(--yellow);text-decoration:none}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:18px}
+.clock{color:var(--mut);font-size:12.5px;text-align:right;line-height:1.25}
+.clock b{color:var(--txt);display:block;font-size:13px}
+.btn-yellow{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--yellow);
+  color:#1E2329!important;font-weight:700;padding:10px 20px;border-radius:6px;font-size:14px;border:none;cursor:pointer}
+.btn-yellow:hover{background:#F8D12F;text-decoration:none}
+@media(max-width:900px){nav{display:none}.clock{display:none}}
+
+/* ── ticker strip ────────────────────────── */
+.ticker{background:var(--panel);border-bottom:1px solid var(--line2);overflow:hidden;white-space:nowrap}
+.ticker-track{display:inline-flex;align-items:center;gap:14px;padding:8px 0;animation:tick 46s linear infinite;will-change:transform}
+.ticker:hover .ticker-track{animation-play-state:paused}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.tick{display:inline-flex;gap:9px;align-items:baseline;font-size:13px}
+.tick b{font-weight:700}.tick .num{color:#B7BDC6}
+.tick-score{color:var(--yellow);font-weight:700}
+.tick-sep{color:var(--mut2)}
+.ticker-label{position:relative;z-index:2;float:left;background:var(--yellow);color:#1E2329;font-weight:800;
+  font-size:11.5px;letter-spacing:.08em;padding:9px 14px;margin-right:18px}
 
 /* ── hero ────────────────────────────────── */
-.hero{padding:64px 0 8px;max-width:820px}
-.eyebrow{display:inline-flex;align-items:center;gap:9px;font-size:12.5px;font-weight:700;
-  letter-spacing:.14em;color:var(--mint);text-transform:uppercase}
-.eyebrow::before{content:"";width:26px;height:2px;background:linear-gradient(90deg,var(--mint),var(--violet));border-radius:2px}
-h1{font-size:clamp(38px,6vw,60px);line-height:1.05;letter-spacing:-.025em;margin:18px 0 16px;font-weight:800}
-h1 .grad{background:linear-gradient(92deg,var(--mint),var(--cyan) 55%,var(--violet));
-  -webkit-background-clip:text;background-clip:text;color:transparent}
-.lede{font-size:18.5px;color:var(--mut);margin:0;max-width:700px}
-.lede b{color:var(--txt);font-weight:650}
+.hero{display:grid;grid-template-columns:1.12fr .88fr;gap:44px;padding:52px 0 36px;align-items:center}
+@media(max-width:980px){.hero{grid-template-columns:1fr}}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;color:var(--yellow);font-size:12.5px;
+  font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.eyebrow::before{content:"";width:22px;height:3px;background:var(--yellow)}
+h1{font-size:clamp(36px,4.6vw,54px);line-height:1.08;letter-spacing:-.02em;margin:16px 0 14px;font-weight:800}
+h1 .y{color:var(--yellow)}
+.lede{font-size:16.5px;color:var(--mut);margin:0 0 24px;max-width:600px}
+.lede b{color:var(--txt)}
+.hero-cta{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.btn-ghost{display:inline-flex;padding:10px 20px;border-radius:6px;border:1px solid var(--panel3);
+  background:var(--panel2);color:var(--txt)!important;font-weight:650}
+.btn-ghost:hover{border-color:var(--yellow);text-decoration:none}
+.trust{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:26px;color:#B7BDC6;font-size:13px;font-weight:600}
+.trust i{color:var(--green);font-style:normal;font-weight:800;margin-right:6px}
 
-/* ── stat cards ──────────────────────────── */
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:38px 0 14px}
-.stat{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
-  border-radius:var(--radius);padding:20px 22px}
-.stat small{display:block;color:var(--mut);font-size:12.5px;font-weight:650;letter-spacing:.09em;text-transform:uppercase}
-.stat b{display:block;font-size:32px;letter-spacing:-.02em;margin:6px 0 2px;font-weight:800}
-.stat span{color:var(--mut);font-size:13.5px}
-@media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}}
-.snapshot{display:flex;flex-wrap:wrap;gap:8px 22px;color:var(--mut);font-size:13.5px;margin:6px 2px 0}
-.snapshot b{color:var(--txt);font-weight:600}
+/* hero market panel */
+.hero-panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px;
+  box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.hp-head{display:flex;justify-content:space-between;align-items:center;color:var(--yellow);
+  font-size:12px;font-weight:800;letter-spacing:.12em;margin-bottom:18px}
+.hp-pair{display:flex;align-items:center;gap:13px}
+.hp-pair b{font-size:21px}.hp-pair small{display:block;color:var(--mut);font-size:13px}
+.quote{color:var(--mut);font-weight:600}
+.hp-score{margin-left:auto;font-size:34px;font-weight:800;color:var(--yellow)}
+.hp-score small{display:inline;font-size:15px;color:var(--mut)}
+.hp-price{font-size:30px;font-weight:750;margin:16px 0 4px}
+.hp-price span{font-size:16px}
+.hp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;border-top:1px solid var(--line2);
+  border-bottom:1px solid var(--line2);padding:16px 0;margin:14px 0}
+.hp-grid small{display:block;color:var(--mut2);font-size:11.5px;margin-bottom:3px}
+.hp-grid b{font-size:14.5px}
+.hp-gainer{display:block;color:#B7BDC6;font-size:13.5px;margin-bottom:16px}
+.hp-gainer:hover{color:var(--txt);text-decoration:none}
+.hero-panel .btn-yellow{width:100%;padding:13px}
 
-/* ── trust strip ─────────────────────────── */
-.trust{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 0}
-.trust span{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;
-  border:1px solid var(--line);background:rgba(13,20,36,.7);font-size:13.5px;font-weight:600;color:#cbd5f5}
-.trust i{color:var(--mint);font-style:normal;font-weight:800}
+/* ── stat band ───────────────────────────── */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel);
+  border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.stat{padding:20px 24px;border-left:1px solid var(--line2)}
+.stat:first-child{border-left:none}
+.stat small{display:block;color:var(--mut);font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase}
+.stat b{display:block;font-size:32px;font-weight:800;letter-spacing:-.01em;margin:4px 0 1px}
+.stat b .y{color:var(--yellow)}
+.stat>span{color:var(--mut);font-size:13px}
+@media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}.stat{border-top:1px solid var(--line2)}}
+.snapshot{display:flex;flex-wrap:wrap;gap:6px 26px;color:var(--mut);font-size:13px;margin:14px 2px 0}
+.snapshot b{color:var(--txt)}
 
-/* ── sections ────────────────────────────── */
-section{margin-top:64px}
-.sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:20px;flex-wrap:wrap}
-.sec-head h2{font-size:27px;letter-spacing:-.02em;margin:0;font-weight:780}
-.sec-head p{color:var(--mut);margin:0;font-size:15px}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.step{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:24px;position:relative;overflow:hidden}
-.step::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--accent,var(--mint))}
-.step .n{font-size:13px;font-weight:800;letter-spacing:.12em;color:var(--accent,var(--mint))}
-.step h3{margin:10px 0 8px;font-size:19px;letter-spacing:-.01em}
-.step p{margin:0;color:var(--mut);font-size:14.5px}
-@media(max-width:900px){.steps{grid-template-columns:1fr}}
-
-/* ── table ───────────────────────────────── */
-.table-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow-x:auto}
-table{border-collapse:collapse;width:100%;min-width:760px}
-th{text-align:left;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut2);
-  padding:16px 18px 12px;border-bottom:1px solid var(--line);font-weight:700}
-td{padding:14px 18px;border-bottom:1px solid rgba(148,163,184,.09);font-size:15px;vertical-align:middle}
+/* ── sections / markets ──────────────────── */
+section{margin-top:52px}
+.sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+.sec-head h2{font-size:24px;font-weight:780;letter-spacing:-.01em;margin:0}
+.sec-head p{color:var(--mut);margin:0;font-size:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.markets-bar{display:flex;align-items:center;gap:8px;padding:14px 18px;border-bottom:1px solid var(--line2);flex-wrap:wrap}
+.tab{background:none;border:none;color:var(--mut);font:inherit;font-weight:650;font-size:14px;
+  padding:7px 14px;border-radius:6px;cursor:pointer}
+.tab:hover{color:var(--txt)}
+.tab.active{background:var(--panel2);color:var(--yellow)}
+.tab .cnt{color:var(--mut2);font-weight:600;margin-left:5px}
+.search{margin-left:auto;background:var(--panel2);border:1px solid var(--line);border-radius:6px;
+  color:var(--txt);padding:8px 13px;font:inherit;font-size:13.5px;width:210px;outline:none}
+.search:focus{border-color:var(--yellow)}
+.table-scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:1020px}
+th{text-align:left;font-size:12px;color:var(--mut2);font-weight:600;padding:12px 16px;
+  border-bottom:1px solid var(--line2);white-space:nowrap}
+th.r{text-align:right}
+td{padding:11px 16px;border-bottom:1px solid #171C23;font-size:14px;vertical-align:middle;white-space:nowrap}
+tbody tr{transition:background .12s;cursor:default}
+tbody tr:hover{background:var(--panel2)}
 tbody tr:last-child td{border-bottom:none}
-tbody tr{transition:background .15s}tbody tr:hover{background:rgba(56,189,248,.045)}
-.rank{color:var(--mut2);font-weight:700}
-.tok{display:flex;align-items:center;gap:12px}
-.tok small{display:block;color:var(--mut2);font-size:12.5px}
-.avatar{width:36px;height:36px;border-radius:50%;flex:none;display:grid;place-items:center;
-  font-weight:800;font-size:15px;color:#0b1020;
-  background:linear-gradient(135deg,hsl(var(--h) 85% 72%),hsl(calc(var(--h) + 70) 85% 62%))}
-.avatar.lg{width:48px;height:48px;font-size:19px}
-.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;
-  font-size:12px;font-weight:800;letter-spacing:.08em;border:1px solid}
-.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
-.pill.pass{color:var(--green);border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.1)}
-.pill.watch{color:var(--amber);border-color:rgba(251,191,36,.45);background:rgba(251,191,36,.1)}
-.pill.veto{color:var(--red);border-color:rgba(248,113,113,.5);background:rgba(248,113,113,.1)}
+.rank{color:var(--mut2);font-weight:650}
+.tok{display:flex;align-items:center;gap:11px}
+.pair b{font-size:14.5px}
+.pair small{display:block;color:var(--mut2);font-size:12px}
+.avatar{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;
+  font-weight:800;font-size:14px;color:#0B0E11;
+  background:linear-gradient(135deg,hsl(var(--h) 85% 68%),hsl(calc(var(--h) + 70) 85% 56%))}
+.avatar.lg{width:44px;height:44px;font-size:18px}
+.score-cell{display:flex;align-items:center;gap:10px}
+.score-bar{width:64px;height:5px;background:var(--panel3);border-radius:3px;overflow:hidden;display:inline-block}
+.score-bar i{display:block;height:100%;background:var(--yellow);border-radius:3px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:4px;
+  font-size:11.5px;font-weight:800;letter-spacing:.07em}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.pass{color:var(--green);background:rgba(14,203,129,.12)}
+.pill.watch{color:var(--yellow);background:rgba(240,185,11,.13)}
+.pill.veto{color:var(--red);background:rgba(246,70,93,.13)}
+.detail-link{font-weight:650;font-size:13.5px}
+.empty-row td{text-align:center;color:var(--mut);padding:34px}
 
-/* ── candidate cards ─────────────────────── */
-.cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-@media(max-width:980px){.cards{grid-template-columns:1fr}}
-.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
-  border-radius:20px;padding:24px;position:relative;overflow:hidden}
-.card::before{content:"";position:absolute;inset:0 0 auto;height:3px}
-.card.pass::before{background:var(--green)} .card.watch::before{background:var(--amber)} .card.veto::before{background:var(--red)}
-.card header{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
-.card h3{margin:0;font-size:21px;letter-spacing:-.01em}
-.card h3 .rank{font-size:15px}
-.tok.big small{color:var(--mut);font-size:13px}
-.card-head-right{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
-.ring{position:relative;width:76px;height:76px;flex:none}
+/* ── how it works ────────────────────────── */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:900px){.steps{grid-template-columns:1fr}}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px}
+.step .n{font-size:12.5px;font-weight:800;letter-spacing:.12em;color:var(--yellow)}
+.step h3{margin:9px 0 7px;font-size:18px}
+.step p{margin:0;color:var(--mut);font-size:14px}
+
+/* ── candidate panels ────────────────────── */
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:1080px){.cards{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.card header{display:flex;align-items:center;gap:14px;padding:16px 20px;border-bottom:1px solid var(--line2);
+  background:linear-gradient(180deg,#161C25,var(--panel))}
+.card h3{margin:0;font-size:18px}
+.card h3 .rank{color:var(--mut2);font-size:13px;font-weight:650}
+.card header .pair small{color:var(--mut)}
+.head-price{margin-left:auto;text-align:right}
+.head-price b{display:block;font-size:17px}
+.head-price span{font-size:12.5px}
+.card-body{display:grid;grid-template-columns:196px 1fr;gap:0}
+@media(max-width:640px){.card-body{grid-template-columns:1fr}}
+.card-left{padding:20px;border-right:1px solid var(--line2);display:flex;flex-direction:column;align-items:center;gap:16px}
+@media(max-width:640px){.card-left{border-right:none;border-bottom:1px solid var(--line2)}}
+.ring{position:relative;width:88px;height:88px}
 .ring-num{position:absolute;inset:0;display:grid;place-content:center;text-align:center;
-  font-size:21px;font-weight:800;letter-spacing:-.02em;line-height:1}
-.ring-num small{font-size:11px;color:var(--mut2);font-weight:600}
-.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:20px 0 4px;
-  background:rgba(7,11,20,.45);border:1px solid rgba(148,163,184,.1);border-radius:14px;padding:14px 16px}
-.metrics small{display:block;color:var(--mut2);font-size:11.5px;font-weight:650;letter-spacing:.07em;text-transform:uppercase}
-.metrics b{font-size:16.5px}
-.spark{margin:12px 0 0}.spark svg{width:100%;height:56px}
-.card h4{margin:22px 0 10px;font-size:13px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
+  font-size:23px;font-weight:800;line-height:1}
+.ring-num small{font-size:11px;color:var(--mut2)}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:13px 16px;width:100%}
+.metrics small{display:block;color:var(--mut2);font-size:11.5px;margin-bottom:2px}
+.metrics b{font-size:13.5px}
+.spark-big{text-align:center}.spark-big small{display:block;color:var(--mut2);font-size:11px;margin-top:4px}
+.mint{color:var(--mut2);font-size:12.5px;margin:0}
+.mint code{color:#B7BDC6;font-family:ui-monospace,Menlo,Consolas,monospace}
+.card-right{padding:18px 20px 20px;min-width:0}
+.card h4{margin:14px 0 9px;font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
+.card h4:first-child{margin-top:0}
 .card h4 span{text-transform:none;letter-spacing:0;color:var(--mut2);font-weight:500;margin-left:6px}
-.part{display:grid;grid-template-columns:82px 1fr 68px;gap:6px 12px;align-items:center;padding:5px 0}
-.part>b{font-size:14.5px;text-align:right}
-.part-label{font-weight:620;font-size:14px;text-transform:capitalize}
-.part small{grid-column:2/4;color:var(--mut2);font-size:12.5px;margin-top:-4px}
-.bar{background:rgba(148,163,184,.14);border-radius:999px;height:8px;overflow:hidden}
-.bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--mint),var(--cyan) 60%,var(--violet))}
-.penalty{color:#fca5a5;font-size:13.5px;margin:8px 0 0}
-.checks{list-style:none;padding:0;margin:0;display:grid;gap:8px}
-.check{display:flex;gap:11px;align-items:flex-start;background:rgba(7,11,20,.4);
-  border:1px solid rgba(148,163,184,.1);border-radius:12px;padding:10px 13px;font-size:14px}
-.check small{display:block;color:var(--mut);font-size:13px}
-.check-icon{width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center;
-  font-size:12px;font-weight:800;margin-top:1px}
-.check.pass .check-icon{background:rgba(52,211,153,.16);color:var(--green)}
-.check.warn .check-icon{background:rgba(251,191,36,.16);color:var(--amber)}
-.check.fail .check-icon{background:rgba(248,113,113,.16);color:var(--red)}
-.check.unknown .check-icon{background:rgba(148,163,184,.16);color:var(--mut)}
-.mint{color:var(--mut2);font-size:13px;margin:16px 0 0}
-.mint code{color:var(--cyan);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+.part{display:grid;grid-template-columns:78px 1fr 62px;gap:4px 11px;align-items:center;padding:4px 0}
+.part>b{font-size:13.5px;text-align:right}
+.part-label{font-weight:620;font-size:13.5px;text-transform:capitalize}
+.part small{grid-column:2/4;color:var(--mut2);font-size:12px;margin-top:-3px}
+.bar{background:var(--panel3);border-radius:3px;height:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--yellow)}
+.penalty{color:#FF8A9A;font-size:13px;margin:7px 0 0}
+.checks{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.check{display:flex;gap:10px;align-items:flex-start;background:#0E1218;border:1px solid #171C23;
+  border-radius:8px;padding:8px 12px;font-size:13.5px}
+.check small{display:block;color:var(--mut);font-size:12.5px}
+.check-icon{width:20px;height:20px;border-radius:50%;flex:none;display:grid;place-items:center;
+  font-size:11px;font-weight:800;margin-top:1px}
+.check.pass .check-icon{background:rgba(14,203,129,.15);color:var(--green)}
+.check.warn .check-icon{background:rgba(240,185,11,.15);color:var(--yellow)}
+.check.fail .check-icon{background:rgba(246,70,93,.15);color:var(--red)}
+.check.unknown .check-icon{background:rgba(132,142,156,.18);color:var(--mut)}
 
-/* ── methodology ─────────────────────────── */
+/* ── methodology / footer ────────────────── */
 .rules{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
 @media(max-width:900px){.rules{grid-template-columns:1fr}}
-.rule{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px}
-.rule h3{margin:0 0 8px;font-size:17px}
-.rule p{margin:0;color:var(--mut);font-size:14.5px}
-.rule .tag{font-size:12px;font-weight:800;letter-spacing:.1em}
-.error{background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.45);
-  border-radius:var(--radius);padding:22px 24px;margin-top:38px}
-
-/* ── footer ──────────────────────────────── */
-footer{margin-top:72px;border-top:1px solid var(--line);padding-top:28px;color:var(--mut);font-size:14px}
-.foot-grid{display:flex;flex-wrap:wrap;gap:18px 48px;justify-content:space-between}
+.rule{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px 22px}
+.rule h3{margin:0 0 7px;font-size:16.5px}
+.rule p{margin:0;color:var(--mut);font-size:14px}
+.rule .tag{font-size:11.5px;font-weight:800;letter-spacing:.11em}
+.error{background:rgba(246,70,93,.08);border:1px solid rgba(246,70,93,.45);
+  border-radius:12px;padding:20px 22px;margin-top:30px}
+footer{margin-top:60px;border-top:1px solid var(--line2);padding-top:26px;color:var(--mut);font-size:13.5px}
+.foot-grid{display:flex;flex-wrap:wrap;gap:16px 48px;justify-content:space-between}
 footer b{color:var(--txt)}
 </style></head>
 <body>
 <header class="topbar"><div class="topbar-in">
   <a class="brand" href="#top" aria-label="Yuerta Long-Tail Scout home">
     <span class="logo" aria-hidden="true">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#07130c" stroke-width="2.4" stroke-linecap="round">
-        <circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/><path d="M8.2 11h5.6M11 8.2v5.6"/>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E2329" stroke-width="2.6" stroke-linecap="round">
+        <circle cx="10.5" cy="10.5" r="6"/><path d="M15.2 15.2L20.5 20.5"/>
       </svg>
     </span>
-    <span><b>Yuerta Long-Tail Scout</b><small>Autonomous research agent · Solana</small></span>
+    <span><b>YUERTA <span>SCOUT</span></b><small>Long-tail research agent</small></span>
   </a>
   <nav>
-    <a href="#shortlist">Shortlist</a>
-    <a href="#candidates">Candidates</a>
+    <a href="#markets">Markets</a>
+    <a href="#candidates">Scout</a>
     <a href="#methodology">Methodology</a>
-    <a class="btn" href="https://github.com/wahyunp26-source/yuerta-long-tail-scout">GitHub ↗</a>
+    <a href="https://github.com/wahyunp26-source/yuerta-long-tail-scout">GitHub</a>
   </nav>
+  <div class="top-right">
+    <div class="clock"><b class="num" id="clock">--:--:-- UTC</b>snapshot 2026-12-11 03:05 UTC</div>
+    <a class="btn-yellow" href="https://github.com/wahyunp26-source/yuerta-long-tail-scout">Run the agent</a>
+  </div>
 </div></header>
+
+<div class="ticker" aria-label="Shortlist ticker">
+  <span class="ticker-label">SCOUT&nbsp;SHORTLIST</span>
+  <div class="ticker-track"><span class="tick"><b>ETCHY/SOL</b><span class="num">$0.006113</span><span class="up">▲ 54.10%</span><span class="tick-score num">8.58/10</span></span><span class="tick-sep">·</span><span class="tick"><b>PUNCH/SOL</b><span class="num">$0.0004152</span><span class="up">▲ 45.32%</span><span class="tick-score num">8.26/10</span></span><span class="tick-sep">·</span><span class="tick"><b>PINO/SOL</b><span class="num">$0.001794</span><span class="up">▲ 15.25%</span><span class="tick-score num">7.93/10</span></span><span class="tick-sep">·</span><span class="tick"><b>TWO/SOL</b><span class="num">$0.001704</span><span class="up">▲ 209.21%</span><span class="tick-score num">7.62/10</span></span><span class="tick-sep">·</span><span class="tick"><b>POPPY/SOL</b><span class="num">$0.0003967</span><span class="up">▲ 159.48%</span><span class="tick-score num">7.31/10</span></span><span class="tick-sep">·</span><span class="tick"><b>FIGHT/SOL</b><span class="num">$0.03137</span><span class="up">▲ 12.65%</span><span class="tick-score num">7.15/10</span></span><span class="tick-sep">·</span><span class="tick"><b>TRIPLET/SOL</b><span class="num">$0.002046</span><span class="down">▼ 21.67%</span><span class="tick-score num">6.79/10</span></span><span class="tick-sep">·</span><span class="tick"><b>CLAUDIA/SOL</b><span class="num">$0.01191</span><span class="down">▼ 10.06%</span><span class="tick-score num">6.69/10</span></span><span class="tick-sep">·</span><span class="tick"><b>ETCHY/SOL</b><span class="num">$0.006113</span><span class="up">▲ 54.10%</span><span class="tick-score num">8.58/10</span></span><span class="tick-sep">·</span><span class="tick"><b>PUNCH/SOL</b><span class="num">$0.0004152</span><span class="up">▲ 45.32%</span><span class="tick-score num">8.26/10</span></span><span class="tick-sep">·</span><span class="tick"><b>PINO/SOL</b><span class="num">$0.001794</span><span class="up">▲ 15.25%</span><span class="tick-score num">7.93/10</span></span><span class="tick-sep">·</span><span class="tick"><b>TWO/SOL</b><span class="num">$0.001704</span><span class="up">▲ 209.21%</span><span class="tick-score num">7.62/10</span></span><span class="tick-sep">·</span><span class="tick"><b>POPPY/SOL</b><span class="num">$0.0003967</span><span class="up">▲ 159.48%</span><span class="tick-score num">7.31/10</span></span><span class="tick-sep">·</span><span class="tick"><b>FIGHT/SOL</b><span class="num">$0.03137</span><span class="up">▲ 12.65%</span><span class="tick-score num">7.15/10</span></span><span class="tick-sep">·</span><span class="tick"><b>TRIPLET/SOL</b><span class="num">$0.002046</span><span class="down">▼ 21.67%</span><span class="tick-score num">6.79/10</span></span><span class="tick-sep">·</span><span class="tick"><b>CLAUDIA/SOL</b><span class="num">$0.01191</span><span class="down">▼ 10.06%</span><span class="tick-score num">6.69/10</span></span><span class="tick-sep">·</span></div>
+</div>
 
 <div class="wrap" id="top">
   <div class="hero">
-    <span class="eyebrow">CoinGecko discovery · Solana on-chain veto</span>
-    <h1>Discover the long tail.<br><span class="grad">Veto the rugs.</span></h1>
-    <p class="lede">An autonomous agent that scans long-tail Solana tokens with <b>CoinGecko data</b>,
-    scores every candidate out of 10 with named reasons, then checks the shortlist <b>on Solana itself</b> —
-    and vetoes anything whose issuer can still freeze, inflate, or dump on holders.</p>
+    <div>
+      <span class="eyebrow">CoinGecko discovery · Solana on-chain veto</span>
+      <h1>Discover the long tail.<br><span class="y">Veto the rugs.</span></h1>
+      <p class="lede">An autonomous agent that scans long-tail Solana tokens with <b>CoinGecko data</b>,
+      scores every candidate out of 10 with named reasons, then checks the shortlist <b>on Solana itself</b> —
+      and vetoes anything whose issuer can still freeze, inflate, or dump on holders.</p>
+      <div class="hero-cta">
+        <a class="btn-yellow" href="#markets">View shortlist markets</a>
+        <a class="btn-ghost" href="#methodology">How the veto works</a>
+      </div>
+      <div class="trust">
+        <span><i>✓</i>Read-only agent</span>
+        <span><i>✓</i>No wallet</span>
+        <span><i>✓</i>No trading</span>
+        <span><i>✓</i>No custody</span>
+        <span><i>✓</i>Audit-logged</span>
+      </div>
+    </div>
+    
+      <aside class="hero-panel" aria-label="Highest scoring candidate">
+        <div class="hp-head"><span>★ HIGHEST SCORE</span><span class="pill watch">WATCH</span></div>
+        <div class="hp-pair"><span class="avatar lg" style="--h:261">E</span>
+          <span><b>ETCHY<span class="quote">/SOL</span></b><small>ETCHY / SOL</small></span>
+          <span class="hp-score num">8.58<small>/10</small></span></div>
+        <div class="hp-price num">$0.006113 <span><span class="up">▲ 54.10%</span></span></div>
+        <div class="hp-grid">
+          <div><small>Market cap</small><b class="num">$5.38M</b></div>
+          <div><small>Volume 24h</small><b class="num">$977.0K</b></div>
+          <div><small>Change 1h</small><b class="num"><span class="up">▲ 4.17%</span></b></div>
+          <div><small>Verdict</small><b>WATCH</b></div>
+        </div>
+        <a class="hp-gainer" href="#markets">▲ Top 24h mover in shortlist: <b>TWO</b> <span class="num"><span class="up">▲ 209.21%</span></span> · score 7.62/10</a>
+        <a class="btn-yellow" href="#candidate-1">View evidence →</a>
+      </aside>
   </div>
 
   
   <div class="stats">
     <div class="stat"><small>Candidates scanned</small><b class="num">176</b><span>long-tail universe, one run</span></div>
-    <div class="stat"><small>Shortlisted</small><b class="num">8</b><span>after scoring + on-chain checks</span></div>
+    <div class="stat"><small>Shortlisted</small><b class="num"><span class="y">8</span></b><span>after scoring + on-chain checks</span></div>
     <div class="stat"><small>Score range</small><b class="num">6.69 – 8.58</b><span>explainable score, out of 10</span></div>
-    <div class="stat"><small>Verdicts</small><b class="num">0 · 8 · 0</b><span>pass · watch · veto</span></div>
+    <div class="stat"><small>Verdicts P · W · V</small><b class="num">0 · 8 · 0</b><span>pass · watch · veto</span></div>
   </div>
   <p class="snapshot">
     <span>Snapshot <b>2026-12-11 03:05 UTC</b></span>
@@ -208,149 +295,185 @@ footer b{color:var(--txt)}
     <span>API calls <b class="num">1</b> (5 cached)</span>
     <span>Solana RPC calls <b class="num">24</b></span>
   </p>
-  <div class="trust">
-    <span><i>✓</i> Read-only agent</span>
-    <span><i>✓</i> No wallet</span>
-    <span><i>✓</i> No trading</span>
-    <span><i>✓</i> No custody</span>
-    <span><i>✓</i> Every decision audit-logged</span>
-  </div>
+
+  <section id="markets" aria-label="Shortlist markets">
+    <div class="sec-head"><h2>Markets</h2><p>8 survivors from 176 candidates, ranked by scout score. Prices from the snapshot run.</p></div>
+    <div class="panel">
+      <div class="markets-bar" role="tablist" aria-label="Filter by verdict">
+        <button class="tab active" data-filter="ALL">All<span class="cnt">8</span></button>
+        <button class="tab" data-filter="PASS">Pass<span class="cnt">0</span></button>
+        <button class="tab" data-filter="WATCH">Watch<span class="cnt">8</span></button>
+        <button class="tab" data-filter="VETO">Veto<span class="cnt">0</span></button>
+        <input class="search" id="market-search" type="search" placeholder="Search token" aria-label="Search token">
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>#</th><th>Pair</th><th class="r">Price</th><th class="r">1h %</th><th class="r">24h %</th>
+        <th class="r">Market cap</th><th class="r">Volume 24h</th><th>Trend 7d</th><th>Scout score</th><th>Verdict</th><th class="r"></th></tr></thead>
+        <tbody id="market-rows"><tr data-verdict="WATCH" data-search="etchy etchy / sol">
+      <td class="rank num">1</td>
+      <td><div class="tok"><span class="avatar" style="--h:261">E</span>
+        <span class="pair"><b>ETCHY</b><span class="quote">/SOL</span><small>ETCHY / SOL</small></span></div></td>
+      <td class="num r strong">$0.006113</td>
+      <td class="num r"><span class="up">▲ 4.17%</span></td>
+      <td class="num r"><span class="up">▲ 54.10%</span></td>
+      <td class="num r">$5.38M</td>
+      <td class="num r">$977.0K</td>
+      <td class="trend"><span class="muted">—</span></td>
+      <td class="score-cell"><span class="num strong">8.58</span><span class="score-bar"><i style="width:85.8%"></i></span></td>
+      <td><span class="pill watch">WATCH</span></td>
+      <td class="r"><a class="detail-link" href="#candidate-1">Detail</a></td>
+    </tr><tr data-verdict="WATCH" data-search="punch punch / sol">
+      <td class="rank num">2</td>
+      <td><div class="tok"><span class="avatar" style="--h:22">P</span>
+        <span class="pair"><b>PUNCH</b><span class="quote">/SOL</span><small>Punch / SOL</small></span></div></td>
+      <td class="num r strong">$0.0004152</td>
+      <td class="num r"><span class="down">▼ 0.79%</span></td>
+      <td class="num r"><span class="up">▲ 45.32%</span></td>
+      <td class="num r">$415.1K</td>
+      <td class="num r">$335.5K</td>
+      <td class="trend"><span class="muted">—</span></td>
+      <td class="score-cell"><span class="num strong">8.26</span><span class="score-bar"><i style="width:82.6%"></i></span></td>
+      <td><span class="pill watch">WATCH</span></td>
+      <td class="r"><a class="detail-link" href="#candidate-2">Detail</a></td>
+    </tr><tr data-verdict="WATCH" data-search="pino pino / sol">
+      <td class="rank num">3</td>
+      <td><div class="tok"><span class="avatar" style="--h:10">P</span>
+        <span class="pair"><b>PINO</b><span class="quote">/SOL</span><small>PINO / SOL</small></span></div></td>
+      <td class="num r strong">$0.001794</td>
+      <td class="num r"><span class="up">▲ 8.78%</span></td>
+      <td class="num r"><span class="up">▲ 15.25%</span></td>
+      <td class="num r">$1.67M</td>
+      <td class="num r">$402.2K</td>
+      <td class="trend"><span class="muted">—</span></td>
+      <td class="score-cell"><span class="num strong">7.93</span><span class="score-bar"><i style="width:79.3%"></i></span></td>
+      <td><span class="pill watch">WATCH</span></td>
+      <td class="r"><a class="detail-link" href="#candidate-3">Detail</a></td>
+    </tr><tr data-verdict="WATCH" data-search="two two / sol">
+      <td class="rank num">4</td>
+      <td><div class="tok"><span class="avatar" style="--h:340">T</span>
+        <span class="pair"><b>TWO</b><span class="quote">/SOL</span><small>TWO / SOL</small></span></div></td>
+      <td class="num r strong">$0.001704</td>
+      <td class="num r"><span class="down">▼ 4.02%</span></td>
+      <td class="num r"><span class="up">▲ 209.21%</span></td>
+      <td class="num r">$1.66M</td>
+      <td class="num r">$3.26M</td>
+      <td class="trend"><span class="muted">—</span></td>
+      <td class="score-cell"><span class="num strong">7.62</span><span class="score-bar"><i style="width:76.2%"></i></span></td>
+      <td><span class="pill watch">WATCH</span></td>
+      <td class="r"><a class="detail-link" href="#candidate-4">Detail</a></td>
+    </tr><tr data-verdict="WATCH" data-search="poppy poppy / sol">
+      <td class="rank num">5</td>
+      <td><div class="tok"><span class="avatar" style="--h:18">P</span>
+        <span class="pair"><b>POPPY</b><span class="quote">/SOL</span><small>Poppy / SOL</small></span></div></td>
+      <td class="num r strong">$0.0003967</td>
+      <td class="num r"><span class="up">▲ 16.31%</span></td>
+      <td class="num r"><span class="up">▲ 159.48%</span></td>
+      <td class="num r">$386.4K</td>
+      <td class="num r">$910.9K</td>
+      <td class="trend"><span class="muted">—</span></td>
+      <td class="score-cell"><span class="num strong">7.31</span><span class="score-bar"><i style="width:73.1%"></i></span></td>
+      <td><span class="pill watch">WATCH</span></td>
+      <td class="r"><a class="detail-link" href="#candidate-5">Detail</a></td>
+    </tr><tr data-verdict="WATCH" data-search="fight fight">
+      <td class="rank num">6</td>
+      <td><div class="tok"><span class="avatar" style="--h:160">F</span>
+        <span class="pair"><b>FIGHT</b><span class="quote">/SOL</span><small>FIGHT</small></span></div></td>
+      <td class="num r strong">$0.03137</td>
+      <td class="num r"><span class="down">▼ 0.08%</span></td>
+      <td class="num r"><span class="up">▲ 12.65%</span></td>
+      <td class="num r">$64.32M</td>
+      <td class="num r">$27.71M</td>
+      <td class="trend"><svg class="spark" width="96" height="28" viewBox="0 0 96 28" aria-hidden="true"><polygon points="0,28 0.0,22.4 0.6,22.3 1.1,24.4 1.7,24.0 2.3,21.5 2.9,22.6 3.4,22.9 4.0,21.7 4.6,20.3 5.2,19.3 5.7,22.0 6.3,18.8 6.9,18.9 7.5,20.7 8.0,21.5 8.6,20.9 9.2,18.8 9.8,21.3 10.3,21.2 10.9,21.5 11.5,20.7 12.1,20.0 12.6,22.2 13.2,23.5 13.8,24.6 14.4,24.0 14.9,23.2 15.5,23.5 16.1,23.2 16.7,23.5 17.2,24.9 17.8,26.0 18.4,19.9 19.0,19.1 19.5,18.4 20.1,17.5 20.7,18.4 21.3,18.4 21.8,19.1 22.4,18.6 23.0,19.9 23.6,17.3 24.1,14.8 24.7,18.6 25.3,21.1 25.9,20.8 26.4,20.5 27.0,22.6 27.6,21.6 28.2,21.0 28.7,20.9 29.3,20.9 29.9,23.0 30.5,22.7 31.0,23.1 31.6,23.1 32.2,22.4 32.8,22.1 33.3,22.4 33.9,22.3 34.5,22.7 35.1,23.1 35.6,23.4 36.2,23.2 36.8,19.6 37.4,21.2 37.9,22.9 38.5,22.4 39.1,22.5 39.7,22.5 40.2,21.7 40.8,22.5 41.4,22.5 42.0,21.6 42.5,22.8 43.1,22.9 43.7,22.2 44.3,22.3 44.8,24.4 45.4,23.1 46.0,22.6 46.6,21.6 47.1,22.0 47.7,20.0 48.3,22.3 48.9,18.8 49.4,18.2 50.0,18.9 50.6,16.6 51.2,17.4 51.7,17.1 52.3,16.5 52.9,16.1 53.5,16.4 54.0,17.2 54.6,17.3 55.2,18.2 55.8,17.7 56.3,16.8 56.9,16.5 57.5,16.2 58.1,16.6 58.6,16.7 59.2,16.8 59.8,15.5 60.4,13.6 60.9,15.7 61.5,16.1 62.1,17.0 62.7,17.1 63.2,17.2 63.8,15.9 64.4,16.8 65.0,16.5 65.5,16.1 66.1,16.1 66.7,15.4 67.3,15.9 67.8,15.2 68.4,15.1 69.0,12.7 69.6,13.3 70.1,13.7 70.7,12.7 71.3,12.2 71.9,7.4 72.4,8.7 73.0,6.9 73.6,9.7 74.2,12.2 74.7,14.7 75.3,12.2 75.9,10.1 76.5,7.3 77.0,7.8 77.6,9.4 78.2,9.4 78.8,5.4 79.3,6.0 79.9,8.4 80.5,9.1 81.1,9.5 81.6,9.0 82.2,8.4 82.8,8.9 83.4,10.2 83.9,9.5 84.5,9.5 85.1,8.9 85.7,9.3 86.2,7.8 86.8,7.1 87.4,6.9 88.0,7.9 88.5,5.3 89.1,6.2 89.7,5.5 90.3,2.6 90.8,3.0 91.4,3.3 92.0,3.1 92.6,3.1 93.1,3.2 93.7,2.8 94.3,3.0 94.9,2.8 95.4,2.0 96.0,2.8 96,28" fill="#0ECB81" opacity="0.12"/><polyline fill="none" stroke="#0ECB81" stroke-width="1.6" points="0.0,22.4 0.6,22.3 1.1,24.4 1.7,24.0 2.3,21.5 2.9,22.6 3.4,22.9 4.0,21.7 4.6,20.3 5.2,19.3 5.7,22.0 6.3,18.8 6.9,18.9 7.5,20.7 8.0,21.5 8.6,20.9 9.2,18.8 9.8,21.3 10.3,21.2 10.9,21.5 11.5,20.7 12.1,20.0 12.6,22.2 13.2,23.5 13.8,24.6 14.4,24.0 14.9,23.2 15.5,23.5 16.1,23.2 16.7,23.5 17.2,24.9 17.8,26.0 18.4,19.9 19.0,19.1 19.5,18.4 20.1,17.5 20.7,18.4 21.3,18.4 21.8,19.1 22.4,18.6 23.0,19.9 23.6,17.3 24.1,14.8 24.7,18.6 25.3,21.1 25.9,20.8 26.4,20.5 27.0,22.6 27.6,21.6 28.2,21.0 28.7,20.9 29.3,20.9 29.9,23.0 30.5,22.7 31.0,23.1 31.6,23.1 32.2,22.4 32.8,22.1 33.3,22.4 33.9,22.3 34.5,22.7 35.1,23.1 35.6,23.4 36.2,23.2 36.8,19.6 37.4,21.2 37.9,22.9 38.5,22.4 39.1,22.5 39.7,22.5 40.2,21.7 40.8,22.5 41.4,22.5 42.0,21.6 42.5,22.8 43.1,22.9 43.7,22.2 44.3,22.3 44.8,24.4 45.4,23.1 46.0,22.6 46.6,21.6 47.1,22.0 47.7,20.0 48.3,22.3 48.9,18.8 49.4,18.2 50.0,18.9 50.6,16.6 51.2,17.4 51.7,17.1 52.3,16.5 52.9,16.1 53.5,16.4 54.0,17.2 54.6,17.3 55.2,18.2 55.8,17.7 56.3,16.8 56.9,16.5 57.5,16.2 58.1,16.6 58.6,16.7 59.2,16.8 59.8,15.5 60.4,13.6 60.9,15.7 61.5,16.1 62.1,17.0 62.7,17.1 63.2,17.2 63.8,15.9 64.4,16.8 65.0,16.5 65.5,16.1 66.1,16.1 66.7,15.4 67.3,15.9 67.8,15.2 68.4,15.1 69.0,12.7 69.6,13.3 70.1,13.7 70.7,12.7 71.3,12.2 71.9,7.4 72.4,8.7 73.0,6.9 73.6,9.7 74.2,12.2 74.7,14.7 75.3,12.2 75.9,10.1 76.5,7.3 77.0,7.8 77.6,9.4 78.2,9.4 78.8,5.4 79.3,6.0 79.9,8.4 80.5,9.1 81.1,9.5 81.6,9.0 82.2,8.4 82.8,8.9 83.4,10.2 83.9,9.5 84.5,9.5 85.1,8.9 85.7,9.3 86.2,7.8 86.8,7.1 87.4,6.9 88.0,7.9 88.5,5.3 89.1,6.2 89.7,5.5 90.3,2.6 90.8,3.0 91.4,3.3 92.0,3.1 92.6,3.1 93.1,3.2 93.7,2.8 94.3,3.0 94.9,2.8 95.4,2.0 96.0,2.8"/></svg></td>
+      <td class="score-cell"><span class="num strong">7.15</span><span class="score-bar"><i style="width:71.5%"></i></span></td>
+      <td><span class="pill watch">WATCH</span></td>
+      <td class="r"><a class="detail-link" href="#candidate-6">Detail</a></td>
+    </tr><tr data-verdict="WATCH" data-search="triplet triplet / sol">
+      <td class="rank num">7</td>
+      <td><div class="tok"><span class="avatar" style="--h:158">T</span>
+        <span class="pair"><b>TRIPLET</b><span class="quote">/SOL</span><small>TripleT / SOL</small></span></div></td>
+      <td class="num r strong">$0.002046</td>
+      <td class="num r"><span class="down">▼ 0.57%</span></td>
+      <td class="num r"><span class="down">▼ 21.67%</span></td>
+      <td class="num r">$2.05M</td>
+      <td class="num r">$285.9K</td>
+      <td class="trend"><span class="muted">—</span></td>
+      <td class="score-cell"><span class="num strong">6.79</span><span class="score-bar"><i style="width:67.9%"></i></span></td>
+      <td><span class="pill watch">WATCH</span></td>
+      <td class="r"><a class="detail-link" href="#candidate-7">Detail</a></td>
+    </tr><tr data-verdict="WATCH" data-search="claudia claudia / sol">
+      <td class="rank num">8</td>
+      <td><div class="tok"><span class="avatar" style="--h:319">C</span>
+        <span class="pair"><b>CLAUDIA</b><span class="quote">/SOL</span><small>CLAUDIA / SOL</small></span></div></td>
+      <td class="num r strong">$0.01191</td>
+      <td class="num r"><span class="down">▼ 0.51%</span></td>
+      <td class="num r"><span class="down">▼ 10.06%</span></td>
+      <td class="num r">$11.29M</td>
+      <td class="num r">$783.9K</td>
+      <td class="trend"><span class="muted">—</span></td>
+      <td class="score-cell"><span class="num strong">6.69</span><span class="score-bar"><i style="width:66.9%"></i></span></td>
+      <td><span class="pill watch">WATCH</span></td>
+      <td class="r"><a class="detail-link" href="#candidate-8">Detail</a></td>
+    </tr>
+        <tr class="empty-row" id="market-empty" hidden><td colspan="11">No tokens match this filter in the snapshot.</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </section>
 
   <section aria-label="How it works">
     <div class="sec-head"><h2>How it works</h2><p>One loop, three gates. A human makes the final call.</p></div>
     <div class="steps">
-      <div class="step" style="--accent:var(--mint)"><span class="n">01 · DISCOVER</span>
+      <div class="step"><span class="n">01 · DISCOVER</span>
         <h3>CoinGecko finds the tail</h3>
         <p>Solana-ecosystem markets, on-chain trending and new DEX pools build a long-tail universe most screeners never surface.</p></div>
-      <div class="step" style="--accent:var(--cyan)"><span class="n">02 · SCORE /10</span>
+      <div class="step"><span class="n">02 · SCORE /10</span>
         <h3>Every point is explained</h3>
         <p>Momentum, liquidity, size, demand breadth, age and data quality — each point names the exact figure behind it.</p></div>
-      <div class="step" style="--accent:var(--red)"><span class="n">03 · VETO</span>
+      <div class="step"><span class="n" style="color:var(--red)">03 · VETO</span>
         <h3>Solana is the safety oracle</h3>
         <p>Freeze authority, mint authority, supply cross-check and holder concentration, read directly from mainnet. Dangerous means out — whatever the score.</p></div>
     </div>
   </section>
 
-  <section id="shortlist" aria-label="Shortlist">
-    <div class="sec-head"><h2>Shortlist</h2><p>8 survivors from 176 candidates, ranked by score.</p></div>
-    <div class="table-card"><table>
-      <thead><tr><th>#</th><th>Token</th><th>Price</th><th>Market cap</th><th>Volume 24h</th><th>24h</th><th>Score</th><th>Verdict</th></tr></thead>
-      <tbody><tr>
-      <td class="rank">1</td>
-      <td><div class="tok"><span class="avatar" style="--h:261">E</span>
-        <span><b>ETCHY</b><small>ETCHY / SOL</small></span></div></td>
-      <td class="num">$0.00611</td>
-      <td class="num">$5.38M</td>
-      <td class="num">$977.0K</td>
-      <td class="num"><span class="up">+54.1%</span></td>
-      <td class="num"><b>8.58</b><span class="muted">/10</span></td>
-      <td><span class="pill watch">WATCH</span></td>
-    </tr><tr>
-      <td class="rank">2</td>
-      <td><div class="tok"><span class="avatar" style="--h:22">P</span>
-        <span><b>PUNCH</b><small>Punch / SOL</small></span></div></td>
-      <td class="num">$0.000415</td>
-      <td class="num">$415.1K</td>
-      <td class="num">$335.5K</td>
-      <td class="num"><span class="up">+45.3%</span></td>
-      <td class="num"><b>8.26</b><span class="muted">/10</span></td>
-      <td><span class="pill watch">WATCH</span></td>
-    </tr><tr>
-      <td class="rank">3</td>
-      <td><div class="tok"><span class="avatar" style="--h:10">P</span>
-        <span><b>PINO</b><small>PINO / SOL</small></span></div></td>
-      <td class="num">$0.00179</td>
-      <td class="num">$1.67M</td>
-      <td class="num">$402.2K</td>
-      <td class="num"><span class="up">+15.3%</span></td>
-      <td class="num"><b>7.93</b><span class="muted">/10</span></td>
-      <td><span class="pill watch">WATCH</span></td>
-    </tr><tr>
-      <td class="rank">4</td>
-      <td><div class="tok"><span class="avatar" style="--h:340">T</span>
-        <span><b>TWO</b><small>TWO / SOL</small></span></div></td>
-      <td class="num">$0.00170</td>
-      <td class="num">$1.66M</td>
-      <td class="num">$3.26M</td>
-      <td class="num"><span class="up">+209.2%</span></td>
-      <td class="num"><b>7.62</b><span class="muted">/10</span></td>
-      <td><span class="pill watch">WATCH</span></td>
-    </tr><tr>
-      <td class="rank">5</td>
-      <td><div class="tok"><span class="avatar" style="--h:18">P</span>
-        <span><b>POPPY</b><small>Poppy / SOL</small></span></div></td>
-      <td class="num">$0.000397</td>
-      <td class="num">$386.4K</td>
-      <td class="num">$910.9K</td>
-      <td class="num"><span class="up">+159.5%</span></td>
-      <td class="num"><b>7.31</b><span class="muted">/10</span></td>
-      <td><span class="pill watch">WATCH</span></td>
-    </tr><tr>
-      <td class="rank">6</td>
-      <td><div class="tok"><span class="avatar" style="--h:160">F</span>
-        <span><b>FIGHT</b><small>FIGHT</small></span></div></td>
-      <td class="num">$0.0314</td>
-      <td class="num">$64.32M</td>
-      <td class="num">$27.71M</td>
-      <td class="num"><span class="up">+12.7%</span></td>
-      <td class="num"><b>7.15</b><span class="muted">/10</span></td>
-      <td><span class="pill watch">WATCH</span></td>
-    </tr><tr>
-      <td class="rank">7</td>
-      <td><div class="tok"><span class="avatar" style="--h:158">T</span>
-        <span><b>TRIPLET</b><small>TripleT / SOL</small></span></div></td>
-      <td class="num">$0.00205</td>
-      <td class="num">$2.05M</td>
-      <td class="num">$285.9K</td>
-      <td class="num"><span class="down">-21.7%</span></td>
-      <td class="num"><b>6.79</b><span class="muted">/10</span></td>
-      <td><span class="pill watch">WATCH</span></td>
-    </tr><tr>
-      <td class="rank">8</td>
-      <td><div class="tok"><span class="avatar" style="--h:319">C</span>
-        <span><b>CLAUDIA</b><small>CLAUDIA / SOL</small></span></div></td>
-      <td class="num">$0.0119</td>
-      <td class="num">$11.29M</td>
-      <td class="num">$783.9K</td>
-      <td class="num"><span class="down">-10.1%</span></td>
-      <td class="num"><b>6.69</b><span class="muted">/10</span></td>
-      <td><span class="pill watch">WATCH</span></td>
-    </tr></tbody>
-    </table></div>
-  </section>
-
   <section id="candidates" aria-label="Candidate detail">
-    <div class="sec-head"><h2>Candidate evidence</h2><p>Score breakdown and on-chain checks, per token.</p></div>
+    <div class="sec-head"><h2>Scout evidence</h2><p>Score breakdown and on-chain checks, per token.</p></div>
     <div class="cards"><article class="card watch" id="candidate-1">
       <header>
-        <div class="tok big">
+        <div class="tok">
           <span class="avatar lg" style="--h:261">E</span>
-          <span>
-            <h3><span class="rank">#1</span> ETCHY</h3>
-            <small>ETCHY / SOL · via trending-pool</small>
+          <span class="pair">
+            <h3>ETCHY<span class="quote">/SOL</span> <span class="rank">#1</span></h3>
+            <small>ETCHY / SOL · meteora pool · reserve $221.2K</small>
           </span>
         </div>
-        <div class="card-head-right">
-          <span class="pill watch">WATCH</span>
+        <div class="head-price">
+          <b class="num">$0.006113</b>
+          <span class="num"><span class="up">▲ 54.10%</span> <span class="muted">24h</span></span>
+        </div>
+        <span class="pill watch">WATCH</span>
+      </header>
+      <div class="card-body">
+        <div class="card-left">
           <div class="ring" role="img" aria-label="Score 8.58 out of 10">
-    <svg width="76" height="76" viewBox="0 0 76 76">
-      <circle cx="38" cy="38" r="30" fill="none" stroke="rgba(148,163,184,.18)" stroke-width="7"/>
-      <circle cx="38" cy="38" r="30" fill="none" stroke="#fbbf24" stroke-width="7" stroke-linecap="round"
-        stroke-dasharray="161.7 188.5" transform="rotate(-90 38 38)"/>
+    <svg width="88" height="88" viewBox="0 0 88 88">
+      <circle cx="44" cy="44" r="34" fill="none" stroke="#2B3139" stroke-width="8"/>
+      <circle cx="44" cy="44" r="34" fill="none" stroke="#F0B90B" stroke-width="8" stroke-linecap="round"
+        stroke-dasharray="183.3 213.6" transform="rotate(-90 44 44)"/>
     </svg>
     <div class="ring-num">8.58<small>/10</small></div>
   </div>
+          <div class="metrics">
+            <div><small>Market cap</small><b class="num">$5.38M</b></div>
+            <div><small>Volume 24h</small><b class="num">$977.0K</b></div>
+            <div><small>Change 1h</small><b class="num"><span class="up">▲ 4.17%</span></b></div>
+            <div><small>Change 24h</small><b class="num"><span class="up">▲ 54.10%</span></b></div>
+          </div>
+          
+          <p class="mint">Mint <code title="GM8EysYT8NRSsoULdeYShbRsUdhoUoiB9EN4eW3YETCH">GM8Eys…3YETCH</code></p>
         </div>
-      </header>
-      <div class="metrics">
-        <div><small>Price</small><b class="num">$0.00611</b></div>
-        <div><small>Market cap</small><b class="num">$5.38M</b></div>
-        <div><small>Volume 24h</small><b class="num">$977.0K</b></div>
-        <div><small>Change 24h</small><b class="num up">+54.1%</b></div>
-      </div>
-      
-      <h4>Score breakdown <span>every point names its figure</span></h4>
-      <div class="parts"><div class="part">
+        <div class="card-right">
+          <h4>Score breakdown <span>every point names its figure</span></h4>
+          <div class="parts"><div class="part">
         <span class="part-label">momentum</span>
         <div class="bar"><i style="width:90%"></i></div>
         <b class="num">2.25<span class="muted">/2.5</span></b>
@@ -381,46 +504,54 @@ footer b{color:var(--txt)}
         <b class="num">0.5<span class="muted">/1</span></b>
         <small>Solana mint known</small>
       </div></div>
-      
-      <h4>Solana on-chain verification <span>Kept, with open questions flagged</span></h4>
-      <ul class="checks"><li class="check pass"><span class="check-icon">✓</span>
+          
+          <h4>Solana on-chain verification <span>Kept, with open questions flagged</span></h4>
+          <ul class="checks"><li class="check pass"><span class="check-icon">✓</span>
          <span><b>mint account</b><small>SPL mint confirmed on-chain (Tokenkeg program, 6 decimals)</small></span></li><li class="check pass"><span class="check-icon">✓</span>
          <span><b>freeze authority</b><small>renounced — nobody can freeze holder funds</small></span></li><li class="check pass"><span class="check-icon">✓</span>
          <span><b>mint authority</b><small>renounced — supply is fixed</small></span></li><li class="check pass"><span class="check-icon">✓</span>
          <span><b>supply cross-check</b><small>on-chain supply 879.84M (no CoinGecko circulating figure to compare)</small></span></li><li class="check unknown"><span class="check-icon">?</span>
          <span><b>holder concentration</b><small>RPC limited (Solana RPC HTTP 429) — not assumed safe</small></span></li></ul>
-      <p class="mint">Mint <code title="GM8EysYT8NRSsoULdeYShbRsUdhoUoiB9EN4eW3YETCH">GM8Eys…3YETCH</code></p>
+        </div>
+      </div>
     </article>
 <article class="card watch" id="candidate-2">
       <header>
-        <div class="tok big">
+        <div class="tok">
           <span class="avatar lg" style="--h:22">P</span>
-          <span>
-            <h3><span class="rank">#2</span> PUNCH</h3>
-            <small>Punch / SOL · via trending-pool</small>
+          <span class="pair">
+            <h3>PUNCH<span class="quote">/SOL</span> <span class="rank">#2</span></h3>
+            <small>Punch / SOL · pumpswap pool · reserve $131.1K</small>
           </span>
         </div>
-        <div class="card-head-right">
-          <span class="pill watch">WATCH</span>
+        <div class="head-price">
+          <b class="num">$0.0004152</b>
+          <span class="num"><span class="up">▲ 45.32%</span> <span class="muted">24h</span></span>
+        </div>
+        <span class="pill watch">WATCH</span>
+      </header>
+      <div class="card-body">
+        <div class="card-left">
           <div class="ring" role="img" aria-label="Score 8.26 out of 10">
-    <svg width="76" height="76" viewBox="0 0 76 76">
-      <circle cx="38" cy="38" r="30" fill="none" stroke="rgba(148,163,184,.18)" stroke-width="7"/>
-      <circle cx="38" cy="38" r="30" fill="none" stroke="#fbbf24" stroke-width="7" stroke-linecap="round"
-        stroke-dasharray="155.7 188.5" transform="rotate(-90 38 38)"/>
+    <svg width="88" height="88" viewBox="0 0 88 88">
+      <circle cx="44" cy="44" r="34" fill="none" stroke="#2B3139" stroke-width="8"/>
+      <circle cx="44" cy="44" r="34" fill="none" stroke="#F0B90B" stroke-width="8" stroke-linecap="round"
+        stroke-dasharray="176.5 213.6" transform="rotate(-90 44 44)"/>
     </svg>
     <div class="ring-num">8.26<small>/10</small></div>
   </div>
+          <div class="metrics">
+            <div><small>Market cap</small><b class="num">$415.1K</b></div>
+            <div><small>Volume 24h</small><b class="num">$335.5K</b></div>
+            <div><small>Change 1h</small><b class="num"><span class="down">▼ 0.79%</span></b></div>
+            <div><small>Change 24h</small><b class="num"><span class="up">▲ 45.32%</span></b></div>
+          </div>
+          
+          <p class="mint">Mint <code title="NV2RYH954cTJ3ckFUpvfqaQXU4ARqqDH3562nFSpump">NV2RYH…FSpump</code></p>
         </div>
-      </header>
-      <div class="metrics">
-        <div><small>Price</small><b class="num">$0.000415</b></div>
-        <div><small>Market cap</small><b class="num">$415.1K</b></div>
-        <div><small>Volume 24h</small><b class="num">$335.5K</b></div>
-        <div><small>Change 24h</small><b class="num up">+45.3%</b></div>
-      </div>
-      
-      <h4>Score breakdown <span>every point names its figure</span></h4>
-      <div class="parts"><div class="part">
+        <div class="card-right">
+          <h4>Score breakdown <span>every point names its figure</span></h4>
+          <div class="parts"><div class="part">
         <span class="part-label">momentum</span>
         <div class="bar"><i style="width:90%"></i></div>
         <b class="num">2.25<span class="muted">/2.5</span></b>
@@ -451,46 +582,54 @@ footer b{color:var(--txt)}
         <b class="num">0.5<span class="muted">/1</span></b>
         <small>Solana mint known</small>
       </div></div>
-      
-      <h4>Solana on-chain verification <span>Kept, with open questions flagged</span></h4>
-      <ul class="checks"><li class="check pass"><span class="check-icon">✓</span>
+          
+          <h4>Solana on-chain verification <span>Kept, with open questions flagged</span></h4>
+          <ul class="checks"><li class="check pass"><span class="check-icon">✓</span>
          <span><b>mint account</b><small>SPL mint confirmed on-chain (Token-2022 program, 6 decimals)</small></span></li><li class="check pass"><span class="check-icon">✓</span>
          <span><b>freeze authority</b><small>renounced — nobody can freeze holder funds</small></span></li><li class="check pass"><span class="check-icon">✓</span>
          <span><b>mint authority</b><small>renounced — supply is fixed</small></span></li><li class="check pass"><span class="check-icon">✓</span>
          <span><b>supply cross-check</b><small>on-chain supply 999.70M (no CoinGecko circulating figure to compare)</small></span></li><li class="check unknown"><span class="check-icon">?</span>
          <span><b>holder concentration</b><small>RPC limited (Solana RPC HTTP 429) — not assumed safe</small></span></li></ul>
-      <p class="mint">Mint <code title="NV2RYH954cTJ3ckFUpvfqaQXU4ARqqDH3562nFSpump">NV2RYH…FSpump</code></p>
+        </div>
+      </div>
     </article>
 <article class="card watch" id="candidate-3">
       <header>
-        <div class="tok big">
+        <div class="tok">
           <span class="avatar lg" style="--h:10">P</span>
-          <span>
-            <h3><span class="rank">#3</span> PINO</h3>
-            <small>PINO / SOL · via trending-pool</small>
+          <span class="pair">
+            <h3>PINO<span class="quote">/SOL</span> <span class="rank">#3</span></h3>
+            <small>PINO / SOL · pumpswap pool · reserve $100.0K</small>
           </span>
         </div>
-        <div class="card-head-right">
-          <span class="pill watch">WATCH</span>
+        <div class="head-price">
+          <b class="num">$0.001794</b>
+          <span class="num"><span class="up">▲ 15.25%</span> <span class="muted">24h</span></span>
+        </div>
+        <span class="pill watch">WATCH</span>
+      </header>
+      <div class="card-body">
+        <div class="card-left">
           <div class="ring" role="img" aria-label="Score 7.93 out of 10">
-    <svg width="76" height="76" viewBox="0 0 76 76">
-      <circle cx="38" cy="38" r="30" fill="none" stroke="rgba(148,163,184,.18)" stroke-width="7"/>
-      <circle cx="38" cy="38" r="30" fill="none" stroke="#fbbf24" stroke-width="7" stroke-linecap="round"
-        stroke-dasharray="149.5 188.5" transform="rotate(-90 38 38)"/>
+    <svg width="88" height="88" viewBox="0 0 88 88">
+      <circle cx="44" cy="44" r="34" fill="none" stroke="#2B3139" stroke-width="8"/>
+      <circle cx="44" cy="44" r="34" fill="none" stroke="#F0B90B" stroke-width="8" stroke-linecap="round"
+        stroke-dasharray="169.4 213.6" transform="rotate(-90 44 44)"/>
     </svg>
     <div class="ring-num">7.93<small>/10</small></div>
   </div>
+          <div class="metrics">
+            <div><small>Market cap</small><b class="num">$1.67M</b></div>
+            <div><small>Volume 24h</small><b class="num">$402.2K</b></div>
+            <div><small>Change 1h</small><b class="num"><span class="up">▲ 8.78%</span></b></div>
+            <div><small>Change 24h</small><b class="num"><span class="up">▲ 15.25%</span></b></div>
+          </div>
+          
+          <p class="mint">Mint <code title="6d9fD5SxvN4DAG4SHQD8pebm8TM6XeSbYezPDjdapump">6d9fD5…dapump</code></p>
         </div>
-      </header>
-      <div class="metrics">
-        <div><small>Price</small><b class="num">$0.00179</b></div>
-        <div><small>Market cap</small><b class="num">$1.67M</b></div>
-        <div><small>Volume 24h</small><b class="num">$402.2K</b></div>
-        <div><small>Change 24h</small><b class="num up">+15.3%</b></div>
-      </div>
-      
-      <h4>Score breakdown <span>every point names its figure</span></h4>
-      <div class="parts"><div class="part">
+        <div class="card-right">
+          <h4>Score breakdown <span>every point names its figure</span></h4>
+          <div class="parts"><div class="part">
         <span class="part-label">momentum</span>
         <div class="bar"><i style="width:65.19999999999999%"></i></div>
         <b class="num">1.63<span class="muted">/2.5</span></b>
@@ -521,46 +660,54 @@ footer b{color:var(--txt)}
         <b class="num">0.5<span class="muted">/1</span></b>
         <small>Solana mint known</small>
       </div></div>
-      
-      <h4>Solana on-chain verification <span>Kept, with open questions flagged</span></h4>
-      <ul class="checks"><li class="check pass"><span class="check-icon">✓</span>
+          
+          <h4>Solana on-chain verification <span>Kept, with open questions flagged</span></h4>
+          <ul class="checks"><li class="check pass"><span class="check-icon">✓</span>
          <span><b>mint account</b><small>SPL mint confirmed on-chain (Token-2022 program, 6 decimals)</small></span></li><li class="check pass"><span class="check-icon">✓</span>
          <span><b>freeze authority</b><small>renounced — nobody can freeze holder funds</small></span></li><li class="check pass"><span class="check-icon">✓</span>
          <span><b>mint authority</b><small>renounced — supply is fixed</small></span></li><li class="check pass"><span class="check-icon">✓</span>
          <span><b>supply cross-check</b><small>on-chain supply 924.01M (no CoinGecko circulating figure to compare)</small></span></li><li class="check unknown"><span class="check-icon">?</span>
          <span><b>holder concentration</b><small>RPC limited (Solana RPC HTTP 429) — not assumed safe</small></span></li></ul>
-      <p class="mint">Mint <code title="6d9fD5SxvN4DAG4SHQD8pebm8TM6XeSbYezPDjdapump">6d9fD5…dapump</code></p>
+        </div>
+      </div>
     </article>
 <article class="card watch" id="candidate-4">
       <header>
-        <div class="tok big">
+        <div class="tok">
           <span class="avatar lg" style="--h:340">T</span>
-          <span>
-            <h3><span class="rank">#4</span> TWO</h3>
-            <small>TWO / SOL · via trending-pool</small>
+          <span class="pair">
+            <h3>TWO<span class="quote">/SOL</span> <span class="rank">#4</span></h3>
+            <small>TWO / SOL · pumpswap pool · reserve $103.1K</small>
           </span>
         </div>
-        <div class="card-head-right">
-          <span class="pill watch">WATCH</span>
+        <div class="head-price">
+          <b class="num">$0.001704</b>
+          <span class="num"><span class="up">▲ 209.21%</span> <span class="muted">24h</span></span>
+        </div>
+        <span class="pill watch">WATCH</span>
+      </header>
+      <div class="card-body">
+        <div class="card-left">
           <div class="ring" role="img" aria-label="Score 7.62 out of 10">
-    <svg width="76" height="76" viewBox="0 0 76 76">
-      <circle cx="38" cy="38" r="30" fill="none" stroke="rgba(148,163,184,.18)" stroke-width="7"/>
-      <circle cx="38" cy="38" r="30" fill="none" stroke="#fbbf24" stroke-width="7" stroke-linecap="round"
-        stroke-dasharray="143.6 188.5" transform="rotate(-90 38 38)"/>
+    <svg width="88" height="88" viewBox="0 0 88 88">
+      <circle cx="44" cy="44" r="34" fill="none" stroke="#2B3139" stroke-width="8"/>
+      <circle cx="44" cy="44" r="34" fill="none" stroke="#F0B90B" stroke-width="8" stroke-linecap="round"
+        stroke-dasharray="162.8 213.6" transform="rotate(-90 44 44)"/>
     </svg>
     <div class="ring-num">7.62<small>/10</small></div>
   </div>
+          <div class="metrics">
+            <div><small>Market cap</small><b class="num">$1.66M</b></div>
+            <div><small>Volume 24h</small><b class="num">$3.26M</b></div>
+            <div><small>Change 1h</small><b class="num"><span class="down">▼ 4.02%</span></b></div>
+            <div><small>Change 24h</small><b class="num"><span class="up">▲ 209.21%</span></b></div>
+          </div>
+          
+          <p class="mint">Mint <code title="7jHGjfwer6d7eMjvPuHJdxpRxsQk7TDZ7BxVyHEFpump">7jHGjf…EFpump</code></p>
         </div>
-      </header>
-      <div class="metrics">
-        <div><small>Price</small><b class="num">$0.00170</b></div>
-        <div><small>Market cap</small><b class="num">$1.66M</b></div>
-        <div><small>Volume 24h</small><b class="num">$3.26M</b></div>
-        <div><small>Change 24h</small><b class="num up">+209.2%</b></div>
-      </div>
-      
-      <h4>Score breakdown <span>every point names its figure</span></h4>
-      <div class="parts"><div class="part">
+        <div class="card-right">
+          <h4>Score breakdown <span>every point names its figure</span></h4>
+          <div class="parts"><div class="part">
         <span class="part-label">momentum</span>
         <div class="bar"><i style="width:69.19999999999999%"></i></div>
         <b class="num">1.73<span class="muted">/2.5</span></b>
@@ -591,46 +738,54 @@ footer b{color:var(--txt)}
         <b class="num">0.5<span class="muted">/1</span></b>
         <small>Solana mint known</small>
       </div></div>
-      
-      <h4>Solana on-chain verification <span>Kept, with open questions flagged</span></h4>
-      <ul class="checks"><li class="check pass"><span class="check-icon">✓</span>
+          
+          <h4>Solana on-chain verification <span>Kept, with open questions flagged</span></h4>
+          <ul class="checks"><li class="check pass"><span class="check-icon">✓</span>
          <span><b>mint account</b><small>SPL mint confirmed on-chain (Token-2022 program, 6 decimals)</small></span></li><li class="check pass"><span class="check-icon">✓</span>
          <span><b>freeze authority</b><small>renounced — nobody can freeze holder funds</small></span></li><li class="check pass"><span class="check-icon">✓</span>
          <span><b>mint authority</b><small>renounced — supply is fixed</small></span></li><li class="check pass"><span class="check-icon">✓</span>
          <span><b>supply cross-check</b><small>on-chain supply 958.95M (no CoinGecko circulating figure to compare)</small></span></li><li class="check unknown"><span class="check-icon">?</span>
          <span><b>holder concentration</b><small>RPC limited (Solana RPC HTTP 429) — not assumed safe</small></span></li></ul>
-      <p class="mint">Mint <code title="7jHGjfwer6d7eMjvPuHJdxpRxsQk7TDZ7BxVyHEFpump">7jHGjf…EFpump</code></p>
+        </div>
+      </div>
     </article>
 <article class="card watch" id="candidate-5">
       <header>
-        <div class="tok big">
+        <div class="tok">
           <span class="avatar lg" style="--h:18">P</span>
-          <span>
-            <h3><span class="rank">#5</span> POPPY</h3>
-            <small>Poppy / SOL · via trending-pool</small>
+          <span class="pair">
+            <h3>POPPY<span class="quote">/SOL</span> <span class="rank">#5</span></h3>
+            <small>Poppy / SOL · pumpswap pool · reserve $50.9K</small>
           </span>
         </div>
-        <div class="card-head-right">
-          <span class="pill watch">WATCH</span>
+        <div class="head-price">
+          <b class="num">$0.0003967</b>
+          <span class="num"><span class="up">▲ 159.48%</span> <span class="muted">24h</span></span>
+        </div>
+        <span class="pill watch">WATCH</span>
+      </header>
+      <div class="card-body">
+        <div class="card-left">
           <div class="ring" role="img" aria-label="Score 7.31 out of 10">
-    <svg width="76" height="76" viewBox="0 0 76 76">
-      <circle cx="38" cy="38" r="30" fill="none" stroke="rgba(148,163,184,.18)" stroke-width="7"/>
-      <circle cx="38" cy="38" r="30" fill="none" stroke="#fbbf24" stroke-width="7" stroke-linecap="round"
-        stroke-dasharray="137.8 188.5" transform="rotate(-90 38 38)"/>
+    <svg width="88" height="88" viewBox="0 0 88 88">
+      <circle cx="44" cy="44" r="34" fill="none" stroke="#2B3139" stroke-width="8"/>
+      <circle cx="44" cy="44" r="34" fill="none" stroke="#F0B90B" stroke-width="8" stroke-linecap="round"
+        stroke-dasharray="156.2 213.6" transform="rotate(-90 44 44)"/>
     </svg>
     <div class="ring-num">7.31<small>/10</small></div>
   </div>
+          <div class="metrics">
+            <div><small>Market cap</small><b class="num">$386.4K</b></div>
+            <div><small>Volume 24h</small><b class="num">$910.9K</b></div>
+            <div><small>Change 1h</small><b class="num"><span class="up">▲ 16.31%</span></b></div>
+            <div><small>Change 24h</small><b class="num"><span class="up">▲ 159.48%</span></b></div>
+          </div>
+          
+          <p class="mint">Mint <code title="6SjiDj8z9BrMdUCiYAYbJ4pqGM2ofpgWpKd8fuTG1qu8">6SjiDj…TG1qu8</code></p>
         </div>
-      </header>
-      <div class="metrics">
-        <div><small>Price</small><b class="num">$0.000397</b></div>
-        <div><small>Market cap</small><b class="num">$386.4K</b></div>
-        <div><small>Volume 24h</small><b class="num">$910.9K</b></div>
-        <div><small>Change 24h</small><b class="num up">+159.5%</b></div>
-      </div>
-      
-      <h4>Score breakdown <span>every point names its figure</span></h4>
-      <div class="parts"><div class="part">
+        <div class="card-right">
+          <h4>Score breakdown <span>every point names its figure</span></h4>
+          <div class="parts"><div class="part">
         <span class="part-label">momentum</span>
         <div class="bar"><i style="width:77.2%"></i></div>
         <b class="num">1.93<span class="muted">/2.5</span></b>
@@ -661,46 +816,54 @@ footer b{color:var(--txt)}
         <b class="num">0.5<span class="muted">/1</span></b>
         <small>Solana mint known</small>
       </div></div>
-      
-      <h4>Solana on-chain verification <span>Kept, with open questions flagged</span></h4>
-      <ul class="checks"><li class="check pass"><span class="check-icon">✓</span>
+          
+          <h4>Solana on-chain verification <span>Kept, with open questions flagged</span></h4>
+          <ul class="checks"><li class="check pass"><span class="check-icon">✓</span>
          <span><b>mint account</b><small>SPL mint confirmed on-chain (Token-2022 program, 6 decimals)</small></span></li><li class="check pass"><span class="check-icon">✓</span>
          <span><b>freeze authority</b><small>renounced — nobody can freeze holder funds</small></span></li><li class="check pass"><span class="check-icon">✓</span>
          <span><b>mint authority</b><small>renounced — supply is fixed</small></span></li><li class="check pass"><span class="check-icon">✓</span>
          <span><b>supply cross-check</b><small>on-chain supply 962.18M (no CoinGecko circulating figure to compare)</small></span></li><li class="check unknown"><span class="check-icon">?</span>
          <span><b>holder concentration</b><small>RPC limited (Solana RPC HTTP 429) — not assumed safe</small></span></li></ul>
-      <p class="mint">Mint <code title="6SjiDj8z9BrMdUCiYAYbJ4pqGM2ofpgWpKd8fuTG1qu8">6SjiDj…TG1qu8</code></p>
+        </div>
+      </div>
     </article>
 <article class="card watch" id="candidate-6">
       <header>
-        <div class="tok big">
+        <div class="tok">
           <span class="avatar lg" style="--h:160">F</span>
-          <span>
-            <h3><span class="rank">#6</span> FIGHT</h3>
+          <span class="pair">
+            <h3>FIGHT<span class="quote">/SOL</span> <span class="rank">#6</span></h3>
             <small>FIGHT · via markets · CoinGecko rank #306</small>
           </span>
         </div>
-        <div class="card-head-right">
-          <span class="pill watch">WATCH</span>
+        <div class="head-price">
+          <b class="num">$0.03137</b>
+          <span class="num"><span class="up">▲ 12.65%</span> <span class="muted">24h</span></span>
+        </div>
+        <span class="pill watch">WATCH</span>
+      </header>
+      <div class="card-body">
+        <div class="card-left">
           <div class="ring" role="img" aria-label="Score 7.15 out of 10">
-    <svg width="76" height="76" viewBox="0 0 76 76">
-      <circle cx="38" cy="38" r="30" fill="none" stroke="rgba(148,163,184,.18)" stroke-width="7"/>
-      <circle cx="38" cy="38" r="30" fill="none" stroke="#fbbf24" stroke-width="7" stroke-linecap="round"
-        stroke-dasharray="134.8 188.5" transform="rotate(-90 38 38)"/>
+    <svg width="88" height="88" viewBox="0 0 88 88">
+      <circle cx="44" cy="44" r="34" fill="none" stroke="#2B3139" stroke-width="8"/>
+      <circle cx="44" cy="44" r="34" fill="none" stroke="#F0B90B" stroke-width="8" stroke-linecap="round"
+        stroke-dasharray="152.7 213.6" transform="rotate(-90 44 44)"/>
     </svg>
     <div class="ring-num">7.15<small>/10</small></div>
   </div>
+          <div class="metrics">
+            <div><small>Market cap</small><b class="num">$64.32M</b></div>
+            <div><small>Volume 24h</small><b class="num">$27.71M</b></div>
+            <div><small>Change 1h</small><b class="num"><span class="down">▼ 0.08%</span></b></div>
+            <div><small>Change 24h</small><b class="num"><span class="up">▲ 12.65%</span></b></div>
+          </div>
+          <div class="spark-big"><svg class="spark" width="158" height="52" viewBox="0 0 158 52" aria-hidden="true"><polygon points="0,52 0.0,42.7 0.9,42.5 1.9,46.9 2.8,45.9 3.8,41.1 4.7,43.2 5.7,43.8 6.6,41.4 7.6,38.6 8.5,36.5 9.5,41.9 10.4,35.6 11.4,35.7 12.3,39.4 13.2,41.1 14.2,39.8 15.1,35.6 16.1,40.6 17.0,40.4 18.0,41.1 18.9,39.4 19.9,37.9 20.8,42.4 21.8,44.9 22.7,47.2 23.7,46.0 24.6,44.4 25.5,45.1 26.5,44.5 27.4,45.1 28.4,47.8 29.3,50.0 30.3,37.9 31.2,36.1 32.2,34.8 33.1,32.9 34.1,34.9 35.0,34.8 36.0,36.2 36.9,35.1 37.8,37.7 38.8,32.5 39.7,27.5 40.7,35.2 41.6,40.2 42.6,39.7 43.5,39.0 44.5,43.1 45.4,41.3 46.4,39.9 47.3,39.7 48.3,39.8 49.2,43.9 50.1,43.3 51.1,44.2 52.0,44.3 53.0,42.8 53.9,42.1 54.9,42.8 55.8,42.5 56.8,43.3 57.7,44.2 58.7,44.8 59.6,44.3 60.6,37.1 61.5,40.4 62.4,43.9 63.4,42.9 64.3,43.0 65.3,42.9 66.2,41.4 67.2,42.9 68.1,43.1 69.1,41.3 70.0,43.7 71.0,43.8 71.9,42.3 72.9,42.6 73.8,46.8 74.7,44.2 75.7,43.1 76.6,41.2 77.6,41.9 78.5,38.1 79.5,42.5 80.4,35.6 81.4,34.4 82.3,35.8 83.3,31.2 84.2,32.9 85.1,32.2 86.1,30.9 87.0,30.3 88.0,30.9 88.9,32.4 89.9,32.6 90.8,34.4 91.8,33.5 92.7,31.6 93.7,31.1 94.6,30.4 95.6,31.3 96.5,31.5 97.4,31.6 98.4,29.0 99.3,25.3 100.3,29.5 101.2,30.3 102.2,32.0 103.1,32.1 104.1,32.5 105.0,29.7 106.0,31.5 106.9,31.0 107.9,30.3 108.8,30.2 109.7,28.7 110.7,29.8 111.6,28.5 112.6,28.1 113.5,23.5 114.5,24.6 115.4,25.4 116.4,23.3 117.3,22.3 118.3,12.8 119.2,15.3 120.2,11.8 121.1,17.4 122.0,22.3 123.0,27.4 123.9,22.4 124.9,18.3 125.8,12.7 126.8,13.6 127.7,16.7 128.7,16.7 129.6,8.7 130.6,9.9 131.5,14.8 132.5,16.3 133.4,17.1 134.3,16.0 135.3,14.9 136.2,15.8 137.2,18.4 138.1,16.9 139.1,17.0 140.0,15.7 141.0,16.6 141.9,13.5 142.9,12.3 143.8,11.8 144.8,13.8 145.7,8.7 146.6,10.4 147.6,9.0 148.5,3.3 149.5,4.1 150.4,4.6 151.4,4.3 152.3,4.2 153.3,4.5 154.2,3.6 155.2,3.9 156.1,3.6 157.1,2.0 158.0,3.7 158,52" fill="#0ECB81" opacity="0.12"/><polyline fill="none" stroke="#0ECB81" stroke-width="1.6" points="0.0,42.7 0.9,42.5 1.9,46.9 2.8,45.9 3.8,41.1 4.7,43.2 5.7,43.8 6.6,41.4 7.6,38.6 8.5,36.5 9.5,41.9 10.4,35.6 11.4,35.7 12.3,39.4 13.2,41.1 14.2,39.8 15.1,35.6 16.1,40.6 17.0,40.4 18.0,41.1 18.9,39.4 19.9,37.9 20.8,42.4 21.8,44.9 22.7,47.2 23.7,46.0 24.6,44.4 25.5,45.1 26.5,44.5 27.4,45.1 28.4,47.8 29.3,50.0 30.3,37.9 31.2,36.1 32.2,34.8 33.1,32.9 34.1,34.9 35.0,34.8 36.0,36.2 36.9,35.1 37.8,37.7 38.8,32.5 39.7,27.5 40.7,35.2 41.6,40.2 42.6,39.7 43.5,39.0 44.5,43.1 45.4,41.3 46.4,39.9 47.3,39.7 48.3,39.8 49.2,43.9 50.1,43.3 51.1,44.2 52.0,44.3 53.0,42.8 53.9,42.1 54.9,42.8 55.8,42.5 56.8,43.3 57.7,44.2 58.7,44.8 59.6,44.3 60.6,37.1 61.5,40.4 62.4,43.9 63.4,42.9 64.3,43.0 65.3,42.9 66.2,41.4 67.2,42.9 68.1,43.1 69.1,41.3 70.0,43.7 71.0,43.8 71.9,42.3 72.9,42.6 73.8,46.8 74.7,44.2 75.7,43.1 76.6,41.2 77.6,41.9 78.5,38.1 79.5,42.5 80.4,35.6 81.4,34.4 82.3,35.8 83.3,31.2 84.2,32.9 85.1,32.2 86.1,30.9 87.0,30.3 88.0,30.9 88.9,32.4 89.9,32.6 90.8,34.4 91.8,33.5 92.7,31.6 93.7,31.1 94.6,30.4 95.6,31.3 96.5,31.5 97.4,31.6 98.4,29.0 99.3,25.3 100.3,29.5 101.2,30.3 102.2,32.0 103.1,32.1 104.1,32.5 105.0,29.7 106.0,31.5 106.9,31.0 107.9,30.3 108.8,30.2 109.7,28.7 110.7,29.8 111.6,28.5 112.6,28.1 113.5,23.5 114.5,24.6 115.4,25.4 116.4,23.3 117.3,22.3 118.3,12.8 119.2,15.3 120.2,11.8 121.1,17.4 122.0,22.3 123.0,27.4 123.9,22.4 124.9,18.3 125.8,12.7 126.8,13.6 127.7,16.7 128.7,16.7 129.6,8.7 130.6,9.9 131.5,14.8 132.5,16.3 133.4,17.1 134.3,16.0 135.3,14.9 136.2,15.8 137.2,18.4 138.1,16.9 139.1,17.0 140.0,15.7 141.0,16.6 141.9,13.5 142.9,12.3 143.8,11.8 144.8,13.8 145.7,8.7 146.6,10.4 147.6,9.0 148.5,3.3 149.5,4.1 150.4,4.6 151.4,4.3 152.3,4.2 153.3,4.5 154.2,3.6 155.2,3.9 156.1,3.6 157.1,2.0 158.0,3.7"/></svg><small>7d price · CoinGecko sparkline</small></div>
+          <p class="mint">Mint <code title="8f62NyJGo7He5uWeveTA2JJQf4xzf8aqxkmzxRQ3mxfU">8f62Ny…Q3mxfU</code></p>
         </div>
-      </header>
-      <div class="metrics">
-        <div><small>Price</small><b class="num">$0.0314</b></div>
-        <div><small>Market cap</small><b class="num">$64.32M</b></div>
-        <div><small>Volume 24h</small><b class="num">$27.71M</b></div>
-        <div><small>Change 24h</small><b class="num up">+12.7%</b></div>
-      </div>
-      <div class="spark"><svg width="520" height="56" viewBox="0 0 520 56"><polyline fill="none" stroke="#2ecc71" stroke-width="2" points="0,45.42790941722751 3.1137724550898205,45.23442128483578 6.227544910179641,49.73553058704308 9.341317365269461,48.76499684762342 12.455089820359282,43.70215224955612 15.568862275449101,45.95326233790659 18.682634730538922,46.52486816098531 21.79640718562874,44.01437344817195 24.910179640718564,41.079494438031375 28.023952095808383,38.96129227599761 31.137724550898202,44.599926104312445 34.25149700598803,38.00816504230402 37.365269461077844,38.1234367894119 40.47904191616767,41.919909044584635 43.59281437125748,43.72630255177128 46.706586826347305,42.356838364337605 49.82035928143713,37.95080918356054 52.93413173652694,43.22647042880094 56.047904191616766,42.95806005291241 59.16167664670658,43.706857800449555 62.275449101796404,41.97526086824184 65.38922155688623,40.3990748025573 68.50299401197606,45.049764995540286 71.61676646706587,47.731963196506186 74.73053892215569,50.06108383900827 77.8443113772455,48.79585024355474 80.95808383233533,47.21778813234501 84.07185628742515,47.84701251634758 87.18562874251496,47.2336770346021 90.2994011976048,47.85034521970354 93.41317365269461,50.69287362889733 96.52694610778443,53 99.64071856287426,40.349240852382565 102.75449101796407,38.52196166212801 105.86826347305389,37.15837175389809 108.9820359281437,35.232968443104895 112.09580838323353,37.22670499286944 115.20958083832335,37.2042985889895 118.32335329341316,38.623581073028376 121.437125748503,37.52115999987345 124.55089820359281,40.19755224828808 127.66467065868262,34.799715338215755 130.77844311377245,29.572991906783567 133.89221556886227,37.59572222526573 137.0059880239521,42.76178037202939 140.11976047904193,42.26742124147671 143.23353293413174,41.574797883965076 146.34730538922156,45.85151738108721 149.46107784431138,43.91940595086829 152.5748502994012,42.49729554019294 155.688622754491,42.30260432071722 158.80239520958085,42.351984401834855 161.91616766467067,46.659211776824414 165.02994011976048,46.046031730410284 168.1437125748503,46.94473505052885 171.2574850299401,47.04105076553185 174.37125748502993,45.51436594662018 177.48502994011977,44.779269659214386 180.5988023952096,45.466566746419105 183.7125748502994,45.21729890314048 186.82634730538922,46.045333538264316 189.94011976047904,46.9592275089373 193.05389221556885,47.54545685873323 196.16766467065867,47.06402682073684 199.2814371257485,39.59570357399345 202.39520958083833,42.96450400018179 205.50898203592814,46.612633432828304 208.62275449101796,45.56232527094388 211.73652694610777,45.677017960862806 214.8502994011976,45.616433960161665 217.9640718562874,44.05232373472993 221.07784431137725,45.65258670803505 224.19161676646706,45.790151392240745 227.30538922155688,43.93298625288048 230.4191616766467,46.420323412513284 233.5329341317365,46.52190555636218 236.64670658682633,44.98713835726663 239.76047904191617,45.31584336527049 242.874251497006,49.61898560538605 245.9880239520958,46.97148046062577 249.10179640718562,45.81611976628321 252.21556886227543,43.85565177982252 255.32934131736525,44.612672458639054 258.4431137724551,40.573112824501194 261.5568862275449,45.236118456083894 264.6706586826347,38.04438493450579 267.78443113772454,36.76029245779381 270.89820359281435,38.24350056758175 274.0119760479042,33.36522375501941 277.125748502994,35.18388415625015 280.23952095808386,34.41958691876985 283.3532934131736,33.11152494872684 286.4670658682635,32.44757030152178 289.58083832335325,33.05745885225622 292.6946107784431,34.71202269529259 295.80838323353294,34.89212888596251 298.92215568862275,36.79322051004497 302.03592814371257,35.76177718339571 305.1497005988024,33.79676514625128 308.2634730538922,33.26499854838714 311.377245508982,32.531745135415136 314.49101796407183,33.49364709386536 317.6047904191617,33.72698103854526 320.71856287425146,33.80608465903464 323.83233532934133,31.080974993987947 326.9461077844311,27.22571113321454 330.05988023952096,31.60712041475325 333.1736526946108,32.44862957921943 336.2874251497006,34.28456273782127 339.4011976047904,34.40084222576199 342.5149700598802,34.75152717138725 345.6287425149701,31.899327542039106 348.74251497005986,33.76268521528743 351.85628742514973,33.18406636849903 354.97005988023955,32.432521529251034 358.08383233532936,32.381003599591054 361.1976047904192,30.863165263803022 364.311377245509,31.94913660081947 367.4251497005988,30.56318063202042 370.5389221556886,30.18819687516671 373.65269461077844,25.360098112909004 376.7664670658683,26.540149368059975 379.88023952095807,27.409682453318805 382.99401197604794,25.19795408806242 386.1077844311377,24.153674217322493 389.2215568862276,14.256420163360438 392.33532934131733,16.87234525204427 395.4491017964072,13.15750777084768 398.562874251497,19.013221494476305 401.67664670658684,24.157178987570607 404.79041916167665,29.421114034617073 407.90419161676647,24.21494476850406 411.0179640718563,19.977367687383946 414.1317365269461,14.139269860092902 417.2455089820359,15.053834179869789 420.3592814371258,18.33669212980552 423.47305389221555,18.362756411300794 426.5868263473054,9.981485786446413 429.7005988023952,11.280843453531887 432.81437125748505,16.28379393573219 435.9281437125748,17.877936749419327 439.0419161676647,18.684657556462767 442.1556886227545,17.5391071255558 445.2694610778443,16.406762957191198 448.3832335329341,17.353819362180516 451.49700598802394,20.07483310259945 454.61077844311376,18.554204834750315 457.72455089820363,18.631158543698398 460.8383233532934,17.317124479139807 463.95209580838326,18.225348305972695 467.065868263473,14.98599284185996 470.1796407185629,13.711124578359218 473.29341317365265,13.249787841977472 476.4071856287425,15.30999941168124 479.52095808383234,9.943997845089832 482.63473053892216,11.763846844915378 485.748502994012,10.257875074987759 488.8622754491018,4.319474584289303 491.9760479041916,5.174692861081979 495.0898203592814,5.6862648486350125 498.20359281437123,5.353075178063321 501.3173652694611,5.287201465368575 504.43113772455087,5.571942272380909 507.54491017964074,4.6892773859634715 510.6586826347305,4.985713654755074 513.7724550898204,4.642583168658533 516.8862275449102,3 520,4.761245675372422"/></svg></div>
-      <h4>Score breakdown <span>every point names its figure</span></h4>
-      <div class="parts"><div class="part">
+        <div class="card-right">
+          <h4>Score breakdown <span>every point names its figure</span></h4>
+          <div class="parts"><div class="part">
         <span class="part-label">momentum</span>
         <div class="bar"><i style="width:90.39999999999999%"></i></div>
         <b class="num">2.26<span class="muted">/2.5</span></b>
@@ -731,46 +894,54 @@ footer b{color:var(--txt)}
         <b class="num">1<span class="muted">/1</span></b>
         <small>Solana mint known; CoinGecko-listed; 7d sparkline present</small>
       </div></div>
-      
-      <h4>Solana on-chain verification <span>Kept, with open questions flagged</span></h4>
-      <ul class="checks"><li class="check pass"><span class="check-icon">✓</span>
+          
+          <h4>Solana on-chain verification <span>Kept, with open questions flagged</span></h4>
+          <ul class="checks"><li class="check pass"><span class="check-icon">✓</span>
          <span><b>mint account</b><small>SPL mint confirmed on-chain (Tokenkeg program, 9 decimals)</small></span></li><li class="check pass"><span class="check-icon">✓</span>
          <span><b>freeze authority</b><small>renounced — nobody can freeze holder funds</small></span></li><li class="check warn"><span class="check-icon">⚠</span>
          <span><b>mint authority</b><small>mint authority still live (8TRG…WhYk) — supply can be inflated</small></span></li><li class="check pass"><span class="check-icon">✓</span>
          <span><b>supply cross-check</b><small>on-chain supply 8.94B; CoinGecko circulating is 22.9% of it</small></span></li><li class="check unknown"><span class="check-icon">?</span>
          <span><b>holder concentration</b><small>RPC limited (Solana RPC HTTP 429) — not assumed safe</small></span></li></ul>
-      <p class="mint">Mint <code title="8f62NyJGo7He5uWeveTA2JJQf4xzf8aqxkmzxRQ3mxfU">8f62Ny…Q3mxfU</code></p>
+        </div>
+      </div>
     </article>
 <article class="card watch" id="candidate-7">
       <header>
-        <div class="tok big">
+        <div class="tok">
           <span class="avatar lg" style="--h:158">T</span>
-          <span>
-            <h3><span class="rank">#7</span> TRIPLET</h3>
-            <small>TripleT / SOL · via trending-pool</small>
+          <span class="pair">
+            <h3>TRIPLET<span class="quote">/SOL</span> <span class="rank">#7</span></h3>
+            <small>TripleT / SOL · pumpswap pool · reserve $254.0K</small>
           </span>
         </div>
-        <div class="card-head-right">
-          <span class="pill watch">WATCH</span>
+        <div class="head-price">
+          <b class="num">$0.002046</b>
+          <span class="num"><span class="down">▼ 21.67%</span> <span class="muted">24h</span></span>
+        </div>
+        <span class="pill watch">WATCH</span>
+      </header>
+      <div class="card-body">
+        <div class="card-left">
           <div class="ring" role="img" aria-label="Score 6.79 out of 10">
-    <svg width="76" height="76" viewBox="0 0 76 76">
-      <circle cx="38" cy="38" r="30" fill="none" stroke="rgba(148,163,184,.18)" stroke-width="7"/>
-      <circle cx="38" cy="38" r="30" fill="none" stroke="#fbbf24" stroke-width="7" stroke-linecap="round"
-        stroke-dasharray="128.0 188.5" transform="rotate(-90 38 38)"/>
+    <svg width="88" height="88" viewBox="0 0 88 88">
+      <circle cx="44" cy="44" r="34" fill="none" stroke="#2B3139" stroke-width="8"/>
+      <circle cx="44" cy="44" r="34" fill="none" stroke="#F0B90B" stroke-width="8" stroke-linecap="round"
+        stroke-dasharray="145.1 213.6" transform="rotate(-90 44 44)"/>
     </svg>
     <div class="ring-num">6.79<small>/10</small></div>
   </div>
+          <div class="metrics">
+            <div><small>Market cap</small><b class="num">$2.05M</b></div>
+            <div><small>Volume 24h</small><b class="num">$285.9K</b></div>
+            <div><small>Change 1h</small><b class="num"><span class="down">▼ 0.57%</span></b></div>
+            <div><small>Change 24h</small><b class="num"><span class="down">▼ 21.67%</span></b></div>
+          </div>
+          
+          <p class="mint">Mint <code title="J8PSdNP3QewKq2Z1JJJFDMaqF7KcaiJhR7gbr5KZpump">J8PSdN…KZpump</code></p>
         </div>
-      </header>
-      <div class="metrics">
-        <div><small>Price</small><b class="num">$0.00205</b></div>
-        <div><small>Market cap</small><b class="num">$2.05M</b></div>
-        <div><small>Volume 24h</small><b class="num">$285.9K</b></div>
-        <div><small>Change 24h</small><b class="num down">-21.7%</b></div>
-      </div>
-      
-      <h4>Score breakdown <span>every point names its figure</span></h4>
-      <div class="parts"><div class="part">
+        <div class="card-right">
+          <h4>Score breakdown <span>every point names its figure</span></h4>
+          <div class="parts"><div class="part">
         <span class="part-label">momentum</span>
         <div class="bar"><i style="width:28.4%"></i></div>
         <b class="num">0.71<span class="muted">/2.5</span></b>
@@ -801,46 +972,54 @@ footer b{color:var(--txt)}
         <b class="num">0.5<span class="muted">/1</span></b>
         <small>Solana mint known</small>
       </div></div>
-      
-      <h4>Solana on-chain verification <span>Kept, with open questions flagged</span></h4>
-      <ul class="checks"><li class="check pass"><span class="check-icon">✓</span>
+          
+          <h4>Solana on-chain verification <span>Kept, with open questions flagged</span></h4>
+          <ul class="checks"><li class="check pass"><span class="check-icon">✓</span>
          <span><b>mint account</b><small>SPL mint confirmed on-chain (Token-2022 program, 6 decimals)</small></span></li><li class="check pass"><span class="check-icon">✓</span>
          <span><b>freeze authority</b><small>renounced — nobody can freeze holder funds</small></span></li><li class="check pass"><span class="check-icon">✓</span>
          <span><b>mint authority</b><small>renounced — supply is fixed</small></span></li><li class="check pass"><span class="check-icon">✓</span>
          <span><b>supply cross-check</b><small>on-chain supply 999.86M (no CoinGecko circulating figure to compare)</small></span></li><li class="check unknown"><span class="check-icon">?</span>
          <span><b>holder concentration</b><small>RPC limited (Solana RPC HTTP 429) — not assumed safe</small></span></li></ul>
-      <p class="mint">Mint <code title="J8PSdNP3QewKq2Z1JJJFDMaqF7KcaiJhR7gbr5KZpump">J8PSdN…KZpump</code></p>
+        </div>
+      </div>
     </article>
 <article class="card watch" id="candidate-8">
       <header>
-        <div class="tok big">
+        <div class="tok">
           <span class="avatar lg" style="--h:319">C</span>
-          <span>
-            <h3><span class="rank">#8</span> CLAUDIA</h3>
-            <small>CLAUDIA / SOL · via trending-pool</small>
+          <span class="pair">
+            <h3>CLAUDIA<span class="quote">/SOL</span> <span class="rank">#8</span></h3>
+            <small>CLAUDIA / SOL · pumpswap pool · reserve $502.5K</small>
           </span>
         </div>
-        <div class="card-head-right">
-          <span class="pill watch">WATCH</span>
+        <div class="head-price">
+          <b class="num">$0.01191</b>
+          <span class="num"><span class="down">▼ 10.06%</span> <span class="muted">24h</span></span>
+        </div>
+        <span class="pill watch">WATCH</span>
+      </header>
+      <div class="card-body">
+        <div class="card-left">
           <div class="ring" role="img" aria-label="Score 6.69 out of 10">
-    <svg width="76" height="76" viewBox="0 0 76 76">
-      <circle cx="38" cy="38" r="30" fill="none" stroke="rgba(148,163,184,.18)" stroke-width="7"/>
-      <circle cx="38" cy="38" r="30" fill="none" stroke="#fbbf24" stroke-width="7" stroke-linecap="round"
-        stroke-dasharray="126.1 188.5" transform="rotate(-90 38 38)"/>
+    <svg width="88" height="88" viewBox="0 0 88 88">
+      <circle cx="44" cy="44" r="34" fill="none" stroke="#2B3139" stroke-width="8"/>
+      <circle cx="44" cy="44" r="34" fill="none" stroke="#F0B90B" stroke-width="8" stroke-linecap="round"
+        stroke-dasharray="142.9 213.6" transform="rotate(-90 44 44)"/>
     </svg>
     <div class="ring-num">6.69<small>/10</small></div>
   </div>
+          <div class="metrics">
+            <div><small>Market cap</small><b class="num">$11.29M</b></div>
+            <div><small>Volume 24h</small><b class="num">$783.9K</b></div>
+            <div><small>Change 1h</small><b class="num"><span class="down">▼ 0.51%</span></b></div>
+            <div><small>Change 24h</small><b class="num"><span class="down">▼ 10.06%</span></b></div>
+          </div>
+          
+          <p class="mint">Mint <code title="2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM">2j5SaS…hnW2ZM</code></p>
         </div>
-      </header>
-      <div class="metrics">
-        <div><small>Price</small><b class="num">$0.0119</b></div>
-        <div><small>Market cap</small><b class="num">$11.29M</b></div>
-        <div><small>Volume 24h</small><b class="num">$783.9K</b></div>
-        <div><small>Change 24h</small><b class="num down">-10.1%</b></div>
-      </div>
-      
-      <h4>Score breakdown <span>every point names its figure</span></h4>
-      <div class="parts"><div class="part">
+        <div class="card-right">
+          <h4>Score breakdown <span>every point names its figure</span></h4>
+          <div class="parts"><div class="part">
         <span class="part-label">momentum</span>
         <div class="bar"><i style="width:40%"></i></div>
         <b class="num">1<span class="muted">/2.5</span></b>
@@ -871,15 +1050,16 @@ footer b{color:var(--txt)}
         <b class="num">0.5<span class="muted">/1</span></b>
         <small>Solana mint known</small>
       </div></div>
-      
-      <h4>Solana on-chain verification <span>Kept, with open questions flagged</span></h4>
-      <ul class="checks"><li class="check pass"><span class="check-icon">✓</span>
+          
+          <h4>Solana on-chain verification <span>Kept, with open questions flagged</span></h4>
+          <ul class="checks"><li class="check pass"><span class="check-icon">✓</span>
          <span><b>mint account</b><small>SPL mint confirmed on-chain (Token-2022 program, 6 decimals)</small></span></li><li class="check pass"><span class="check-icon">✓</span>
          <span><b>freeze authority</b><small>renounced — nobody can freeze holder funds</small></span></li><li class="check pass"><span class="check-icon">✓</span>
          <span><b>mint authority</b><small>renounced — supply is fixed</small></span></li><li class="check pass"><span class="check-icon">✓</span>
          <span><b>supply cross-check</b><small>on-chain supply 946.21M (no CoinGecko circulating figure to compare)</small></span></li><li class="check unknown"><span class="check-icon">?</span>
          <span><b>holder concentration</b><small>RPC limited (Solana RPC HTTP 429) — not assumed safe</small></span></li></ul>
-      <p class="mint">Mint <code title="2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM">2j5SaS…hnW2ZM</code></p>
+        </div>
+      </div>
     </article></div>
   </section>
 
@@ -889,13 +1069,13 @@ footer b{color:var(--txt)}
       <div class="rule"><span class="tag" style="color:var(--red)">HARD VETO</span>
         <h3>Rejected regardless of score</h3>
         <p>A live freeze authority, top-10 holders controlling 65% or more of supply, or a mint that does not match the CoinGecko record ends the discussion.</p></div>
-      <div class="rule"><span class="tag" style="color:var(--amber)">WATCH, NOT PASS</span>
+      <div class="rule"><span class="tag" style="color:var(--yellow)">WATCH, NOT PASS</span>
         <h3>Unknown is never “safe”</h3>
         <p>When an RPC limit hides holder data, the verdict drops to WATCH and says so. Missing evidence is flagged, never assumed away.</p></div>
-      <div class="rule"><span class="tag" style="color:var(--cyan)">TRACEABILITY</span>
+      <div class="rule"><span class="tag" style="color:#B7BDC6">TRACEABILITY</span>
         <h3>Every figure has a receipt</h3>
         <p>Each score component cites its input figure, and every API/RPC call is written to an audit log a judge can replay.</p></div>
-      <div class="rule"><span class="tag" style="color:var(--mint)">GUARDRAILS</span>
+      <div class="rule"><span class="tag" style="color:var(--green)">GUARDRAILS</span>
         <h3>Read-only by design</h3>
         <p>No wallet, no trading, no custody. Picks land on a paper watchlist with a scoreboard, and 13 unit tests cover the veto logic.</p></div>
     </div>
@@ -903,42 +1083,42 @@ footer b{color:var(--txt)}
 
   <section aria-label="Paper watchlist">
     <div class="sec-head"><h2>Paper watchlist</h2><p>Scoreboard since first sighting. No real funds involved.</p></div>
-    <div class="table-card"><table>
-      <thead><tr><th>Token</th><th>Verdict</th><th>Score</th><th>First seen</th><th>Latest</th><th>Change</th><th>Seen</th></tr></thead>
-      <tbody><tr><td><b>ETCHY</b></td><td><span class="pill watch">WATCH</span></td>
-      <td class="num">8.58/10</td><td class="num">$0.00611</td>
-      <td class="num">$0.00611</td>
-      <td class="num up">+0.0%</td>
-      <td class="num">1</td></tr><tr><td><b>PUNCH</b></td><td><span class="pill watch">WATCH</span></td>
-      <td class="num">8.26/10</td><td class="num">$0.000415</td>
-      <td class="num">$0.000415</td>
-      <td class="num up">+0.0%</td>
-      <td class="num">1</td></tr><tr><td><b>PINO</b></td><td><span class="pill watch">WATCH</span></td>
-      <td class="num">7.93/10</td><td class="num">$0.00179</td>
-      <td class="num">$0.00179</td>
-      <td class="num up">+0.0%</td>
-      <td class="num">1</td></tr><tr><td><b>TWO</b></td><td><span class="pill watch">WATCH</span></td>
-      <td class="num">7.62/10</td><td class="num">$0.00170</td>
-      <td class="num">$0.00170</td>
-      <td class="num up">+0.0%</td>
-      <td class="num">1</td></tr><tr><td><b>POPPY</b></td><td><span class="pill watch">WATCH</span></td>
-      <td class="num">7.31/10</td><td class="num">$0.000397</td>
-      <td class="num">$0.000397</td>
-      <td class="num up">+0.0%</td>
-      <td class="num">1</td></tr><tr><td><b>FIGHT</b></td><td><span class="pill watch">WATCH</span></td>
-      <td class="num">7.15/10</td><td class="num">$0.0314</td>
-      <td class="num">$0.0314</td>
-      <td class="num up">+0.0%</td>
-      <td class="num">1</td></tr><tr><td><b>TRIPLET</b></td><td><span class="pill watch">WATCH</span></td>
-      <td class="num">6.79/10</td><td class="num">$0.00205</td>
-      <td class="num">$0.00205</td>
-      <td class="num up">+0.0%</td>
-      <td class="num">1</td></tr><tr><td><b>CLAUDIA</b></td><td><span class="pill watch">WATCH</span></td>
-      <td class="num">6.69/10</td><td class="num">$0.0119</td>
-      <td class="num">$0.0119</td>
-      <td class="num up">+0.0%</td>
-      <td class="num">1</td></tr></tbody>
-    </table></div>
+    <div class="panel"><div class="table-scroll"><table style="min-width:760px">
+      <thead><tr><th>Pair</th><th>Verdict</th><th class="r">Score</th><th class="r">First seen</th><th class="r">Latest</th><th class="r">Change</th><th class="r">Seen</th></tr></thead>
+      <tbody><tr><td><b>ETCHY</b><span class="quote">/SOL</span></td><td><span class="pill watch">WATCH</span></td>
+      <td class="num r">8.58/10</td><td class="num r">$0.006113</td>
+      <td class="num r">$0.006113</td>
+      <td class="num r"><span class="up">▲ 0.00%</span></td>
+      <td class="num r">1</td></tr><tr><td><b>PUNCH</b><span class="quote">/SOL</span></td><td><span class="pill watch">WATCH</span></td>
+      <td class="num r">8.26/10</td><td class="num r">$0.0004152</td>
+      <td class="num r">$0.0004152</td>
+      <td class="num r"><span class="up">▲ 0.00%</span></td>
+      <td class="num r">1</td></tr><tr><td><b>PINO</b><span class="quote">/SOL</span></td><td><span class="pill watch">WATCH</span></td>
+      <td class="num r">7.93/10</td><td class="num r">$0.001794</td>
+      <td class="num r">$0.001794</td>
+      <td class="num r"><span class="up">▲ 0.00%</span></td>
+      <td class="num r">1</td></tr><tr><td><b>TWO</b><span class="quote">/SOL</span></td><td><span class="pill watch">WATCH</span></td>
+      <td class="num r">7.62/10</td><td class="num r">$0.001704</td>
+      <td class="num r">$0.001704</td>
+      <td class="num r"><span class="up">▲ 0.00%</span></td>
+      <td class="num r">1</td></tr><tr><td><b>POPPY</b><span class="quote">/SOL</span></td><td><span class="pill watch">WATCH</span></td>
+      <td class="num r">7.31/10</td><td class="num r">$0.0003967</td>
+      <td class="num r">$0.0003967</td>
+      <td class="num r"><span class="up">▲ 0.00%</span></td>
+      <td class="num r">1</td></tr><tr><td><b>FIGHT</b><span class="quote">/SOL</span></td><td><span class="pill watch">WATCH</span></td>
+      <td class="num r">7.15/10</td><td class="num r">$0.03137</td>
+      <td class="num r">$0.03137</td>
+      <td class="num r"><span class="up">▲ 0.00%</span></td>
+      <td class="num r">1</td></tr><tr><td><b>TRIPLET</b><span class="quote">/SOL</span></td><td><span class="pill watch">WATCH</span></td>
+      <td class="num r">6.79/10</td><td class="num r">$0.002046</td>
+      <td class="num r">$0.002046</td>
+      <td class="num r"><span class="up">▲ 0.00%</span></td>
+      <td class="num r">1</td></tr><tr><td><b>CLAUDIA</b><span class="quote">/SOL</span></td><td><span class="pill watch">WATCH</span></td>
+      <td class="num r">6.69/10</td><td class="num r">$0.01191</td>
+      <td class="num r">$0.01191</td>
+      <td class="num r"><span class="up">▲ 0.00%</span></td>
+      <td class="num r">1</td></tr></tbody>
+    </table></div></div>
   </section>
   
 
@@ -952,4 +1132,30 @@ footer b{color:var(--txt)}
     <p>Research tooling, not financial advice. The agent scouts and vetoes; a human decides.</p>
   </footer>
 </div>
+<script>
+(function(){
+  var clock=document.getElementById('clock');
+  function tick(){if(clock)clock.textContent=new Date().toISOString().slice(11,19)+' UTC';}
+  tick();setInterval(tick,1000);
+  var tabs=[].slice.call(document.querySelectorAll('.tab[data-filter]'));
+  var rows=[].slice.call(document.querySelectorAll('#market-rows tr[data-verdict]'));
+  var empty=document.getElementById('market-empty');
+  var search=document.getElementById('market-search');
+  var filter='ALL';
+  function apply(){
+    var q=(search&&search.value||'').trim().toLowerCase(),shown=0;
+    rows.forEach(function(r){
+      var ok=(filter==='ALL'||r.getAttribute('data-verdict')===filter)
+        &&(!q||r.getAttribute('data-search').indexOf(q)>-1);
+      r.style.display=ok?'':'none';if(ok)shown++;
+    });
+    if(empty)empty.hidden=shown>0;
+  }
+  tabs.forEach(function(t){t.addEventListener('click',function(){
+    tabs.forEach(function(x){x.classList.remove('active')});
+    t.classList.add('active');filter=t.getAttribute('data-filter');apply();
+  })});
+  if(search)search.addEventListener('input',apply);
+})();
+</script>
 </body></html>
